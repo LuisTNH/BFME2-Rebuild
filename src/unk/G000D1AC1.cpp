@@ -12,3 +12,6 @@ inline MaterialLookup GetSingleMaterialLookup()
 }
 
 // FUNCTION: BFME2 0x000D1AD5 size=30 name=?Get_Shader@MeshModelClass@@QBE?AVShaderClass@@HH@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+// Typed on the first base class so the member pointer is one word and needs no dynamic initializer.
+ShaderClass (RefCountClass::*MeshModelClassGetShader)(int pidx, int pass) const = static_cast<ShaderClass (RefCountClass::*)(int pidx, int pass) const>(&MeshModelClass::Get_Shader);
