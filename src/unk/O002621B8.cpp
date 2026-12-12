@@ -17,10 +17,16 @@
 Bool (StateMachine::*StateMachineIsInGuardIdleState)(void) const = &StateMachine::isInGuardIdleState;
 
 // FUNCTION: BFME2 0x002621DA size=17 name=?rva002621DA@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineUnknownQuery11)(void) const = &StateMachine::rva002621DA;
 
 // FUNCTION: BFME2 0x002621EB size=17 name=?rva002621EB@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineUnknownQuery12)(void) const = &StateMachine::rva002621EB;
 
 // FUNCTION: BFME2 0x002621FC size=17 name=?rva002621FC@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
+// Retail keeps an uncalled out-of-line copy of the header inline; taking its address emits it.
+Bool (StateMachine::*StateMachineUnknownQuery13)(void) const = &StateMachine::rva002621FC;
 
 // FUNCTION: BFME2 0x0026220D size=16 name=?rva0026220D@StateMachine@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
 
