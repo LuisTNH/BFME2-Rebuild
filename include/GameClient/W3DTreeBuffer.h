@@ -99,6 +99,7 @@ public:
 	Bool rva000EB2AC(DrawableID drawableID, Bool fade);
 	void rva000EB2EF(Int treeIndex);
 	void startMorph(Int treeIndex, Int morphMode);
+	void enable();
 	Bool rva000ECF2A(DrawableID drawableID, Int morphMode);
 
 protected:

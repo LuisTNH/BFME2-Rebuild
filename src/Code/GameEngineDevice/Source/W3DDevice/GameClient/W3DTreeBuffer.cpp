@@ -435,6 +435,10 @@ Bool W3DTreeBuffer::rva000ECF2A(DrawableID drawableID, Int morphMode)
 // FUNCTION: BFME2 0x000EDB39 size=6 name=?name@Rva000EDB39Named@@QBEPBDXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x000EDB3F size=8 name=?enable@Rva000EDB3FByteOneSetter@@QAEXXZ evidence=?:placeholder tier=A
+void W3DTreeBuffer::enable()
+{
+	m_anythingChanged = true;
+}
 
 // FUNCTION: BFME2 0x000EDB47 size=750 name=?rva000EDB47@Rva000EDB47@@QAEXXZ evidence=?:placeholder tier=A
 
