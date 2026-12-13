@@ -247,7 +247,7 @@ public:
 	void Set_Sub_Object_Transforms_Dirty(bool onoff) { if (onoff) Bits |= SUBOBJ_TRANSFORMS_DIRTY; else Bits &= ~SUBOBJ_TRANSFORMS_DIRTY; }
 	const Matrix3D &Get_Transform_No_Validity_Check() const { return Transform; }
 	bool Is_Transform_Identity() const { Validate_Transform(); return IsTransformIdentity; }
-	float Get_ObjectScale() const { return ObjectScale; }
+	const float Get_ObjectScale() const { return ObjectScale; }
 
 	// The scene grid cell code SimpleSceneClass's spatial index keeps here
 	// (BFME2SceneSpatialIndex::Insert 0x001415B0 stores it, Remove 0x00141640
