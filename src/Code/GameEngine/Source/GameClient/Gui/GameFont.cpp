@@ -328,5 +328,5 @@ void parseFontSubstitutionDefinition(INI *ini)
         { 0, 0, 0, 0 }
     };
     ini->initFromINI(rows, fields);
-    _STL::sort(rows->begin(), rows->end(), FontSizeLess());
+    _STL::sort(rows->begin(), rows->end(), FontSizeCompare());
 }

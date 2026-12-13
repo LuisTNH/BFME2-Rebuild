@@ -85,6 +85,12 @@ struct FontSizeLess
 	bool operator()(const FontSizeSubstitution &left, const FontSizeSubstitution &right) const { return left.inputSize < right.inputSize; }
 };
 
+// sort's predicate: retail instantiates the heap and insertion-sort helpers with this functor (0x0021773C, 0x00217BAE, 0x00218398).
+struct FontSizeCompare
+{
+	bool operator()(const FontSizeSubstitution &left, const FontSizeSubstitution &right) const { return left.inputSize < right.inputSize; }
+};
+
 typedef _STL::vector<FontSizeSubstitution> FontSubstitutionList;
 typedef _STL::map<AsciiString, AptRef<FontDefaultSettingsTable> > FontDefaultSettingsMap;
 typedef _STL::map<AsciiString, FontSubstitutionList *> FontSubstitutionMap;
