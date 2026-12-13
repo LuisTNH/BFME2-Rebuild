@@ -1492,7 +1492,7 @@ AsciiString *ScriptEngine::rva00208DB8(AsciiString name)
 	_STL::pair<AsciiString, AsciiString> key(scoped, name);
 	ScopedStringMap::iterator found;
 	{
-		AsciiString initial("");
+		AsciiString initial(AsciiString::TheEmptyString);
 		found = m_livingWorldStrings.insert(_STL::make_pair(key, initial)).first;
 	}
 	return &found->second;
