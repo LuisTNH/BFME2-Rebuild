@@ -157,6 +157,17 @@ Bool ArmySummary::HasDelayedCarryoverUnitOfTypes(ObjectTypes *types)
 // FUNCTION: BFME2 0x0040CF36 size=31 name=??RRva0040F454Cmp@@QBE_NABVRva0040CB11Entry@@0@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0040CF55 size=60 name=?sumUnflagged@Rva0040CF55Owner@@QBEHXZ evidence=?:placeholder tier=A
+Int ArmySummary::sumUnflagged() const
+{
+	Int total = 0;
+	for (UnsignedInt i = 0; i < m_entries.size(); ++i)
+	{
+		const ArmySummaryEntry *entry = m_entries[i].entry.get();
+		if (!entry->m_unk0xC5)
+			total += entry->m_unk0x90;
+	}
+	return total;
+}
 
 // FUNCTION: BFME2 0x0040CF91 size=54 name=?bfmeVal1038@BfmeY1038@@QAEHXZ evidence=N:ledger tier=A
 Int ArmySummary::bfmeVal1038()
