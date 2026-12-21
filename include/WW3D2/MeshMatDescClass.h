@@ -108,7 +108,8 @@ public:
 	void Set_Single_Texture(const TextureAsset &texture, int pass = 0, int stage = 0);
 	void Set_Texture(int polygon, const TextureAsset &texture, int pass = 0, int stage = 0);
 	bool Has_Material_Data(int pass) const { return Material[pass] != 0 || MaterialArray[pass] != 0; }
-	bool Has_Shader_Data(int pass) const { return Shader[pass] != NullShader || ShaderArray[pass] != 0; }
+	// Not const, as in Zero Hour's meshmatdesc.h; the retail copy (0x00187FB0) carries the non-const name.
+	bool Has_Shader_Data(int pass) { return Shader[pass] != NullShader || ShaderArray[pass] != 0; }
 	// Not const, as in Zero Hour's meshmatdesc.h; the retail copy carries the non-const name.
 	bool Has_UV(int pass, int stage) { return UVSource[pass][stage] != -1; }					// 0x00187F50
 	// Out-of-line copies 0x00187F70 and 0x00188020 (src/unk); callers expand them. The colour-source values are
