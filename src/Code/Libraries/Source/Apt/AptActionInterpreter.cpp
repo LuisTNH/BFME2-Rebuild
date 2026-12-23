@@ -259,7 +259,7 @@ bool rva006fc370(AptValue *value)
 
     invalid_string:
         return true;
-    } else if (value->isUndefined() || value->isNone()) {
+    } else if (value->isUndefined() || value->isType3()) {
         int version = Rva006CD220Get();
         if (version == 7)
             return true;
@@ -2049,7 +2049,7 @@ void AptActionInterpreter::_FunctionAptActionTypeOf(AptActionInterpreter *const 
                 text->SetString(StringPool::GetString(0xa9)->c_str());
             else
                 text->SetString(StringPool::GetString(0x64)->c_str());
-        } else if (value->isNone())
+        } else if (value->isType3())
             text->SetString(StringPool::GetString(0x62)->c_str());
         else if (value->isUndefined())
             text->SetString(StringPool::GetString(0xa9)->c_str());
