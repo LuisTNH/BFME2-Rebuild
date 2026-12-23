@@ -421,7 +421,7 @@ ModuleData *RandomSoundSelectorClientBehaviorModuleData::friend_newModuleData(IN
 TunnelContainModuleData::TunnelContainModuleData()
 {
 	m_timeForFullHeal = 1.0f;
-	m_passengerFilter.initFromStorages(KindOfMaskType(KindOfMaskType::kInit, KINDOF_INFANTRY), KindOfMaskType(KINDOFMASK_NONE));
+	m_passengerFilter.rva00362192(KindOfMaskType(KindOfMaskType::kInit, KINDOF_INFANTRY), KindOfMaskType(KINDOFMASK_NONE));
 }
 
 // FUNCTION: BFME2 0x00257A0A size=84 name=?friend_newModuleData@TunnelContainModuleData@@SAPAVModuleData@@PAVINI@@@Z evidence=N:ledger
