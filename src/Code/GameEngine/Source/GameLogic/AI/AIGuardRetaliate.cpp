@@ -24,7 +24,7 @@
 #include "GameLogic/PartitionFilterRelationship.h"
 #include "GameLogic/PartitionFilterPossibleToAttack.h"
 #include "GameLogic/PartitionFilterRejectBuildings.h"
-#include "GameLogic/PartitionFilterRejectByKindOf.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
 #include "GameLogic/PartitionFilterSameMapStatus.h"
 #include "GameLogic/PartitionFilterIsFlying.h"
 extern bool g_bfmeCritterDesyncLog;
@@ -187,12 +187,12 @@ Bool AIGuardRetaliateMachine::lookForInnerTarget()
 	PartitionFilterRelationship relationship(owner, PartitionFilterRelationship::ALLOW_ENEMIES, false);
 	PartitionFilterPossibleToAttack possibleToAttack(owner, 2, 0);
 	PartitionFilterRejectBuildings rejectBuildings(owner);
-	PartitionFilterRejectByKindOf notAutoAcquirable(KINDOFMASK_NONE, KindOfMaskType(KindOfMaskType::kInit, KINDOF_NOT_AUTOACQUIRABLE));
+	PartitionFilterAcceptByKindOf autoAcquirable(KINDOFMASK_NONE, KindOfMaskType(KindOfMaskType::kInit, KINDOF_NOT_AUTOACQUIRABLE));
 	PartitionFilterSameMapStatus sameMap(owner);
 	PartitionFilterIsFlying flying;
 	relationship.And(possibleToAttack.And(sameMap));
 	relationship.And(rejectBuildings);
-	relationship.And(notAutoAcquirable);
+	relationship.And(autoAcquirable);
 
 	Real visionRange = TheAI->getAiData()->m_maxRetaliateDistance * 0.3;
 	Coord3D pos;
