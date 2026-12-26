@@ -453,4 +453,47 @@ Player *AISkirmishPlayer::getAiEnemy()
 
 
 // FUNCTION: BFME2 0x004EFDDC size=493 name=?computeSuperweaponTarget@AISkirmishPlayer@@UAEXPBVSpecialPowerTemplate@@PAVCoord3D@@HM@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void AISkirmishPlayer::computeSuperweaponTarget(const SpecialPowerTemplate *power, Coord3D *retPos, Int playerNdx, Real weaponRadius)
+{
+	Region2D bounds;
+	getPlayerStructureBounds(&bounds, playerNdx);
 
+	if (power->getName() == "SuperweaponClusterMines") {
+		// hackus brutus - mine the entrances to our base.
+		AsciiString pathLabel;
+		Int mode = GetGameLogicRandomValue(0, 2, "C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\AI\\AISkirmishPlayer.cpp", 0x470);
+		if (mode == 1) {
+			pathLabel.format("%s%d", "Flank", m_player->m_mpStartIndex + 1);
+		} else if (mode == 2) {
+			pathLabel.format("%s%d", "Backdoor", m_player->m_mpStartIndex + 1);
+		} else {
+			pathLabel.format("%s%d", "Center", m_player->m_mpStartIndex + 1);
+		}
+
+		Coord3D goalPos;
+		goalPos.x = m_baseCenter.x;
+		goalPos.y = m_baseCenter.y;
+		goalPos.z = m_baseCenter.z;
+		Waypoint *way = TheTerrainLogic->getClosestWaypointOnPath(&goalPos, pathLabel);
+		if (way) {
+			goalPos = way->m_location;
+		} else {
+			Region2D bounds;
+			getPlayerStructureBounds(&bounds, getMyEnemyPlayerIndex());
+			goalPos.x = bounds.lo.x + bounds.width() / 2;
+			goalPos.y = bounds.lo.y + bounds.height() / 2;
+		}
+		Coord2D offset(goalPos.x - m_baseCenter.x, goalPos.y - m_baseCenter.y);
+		offset.normalize();
+		const Real &radius = m_baseRadius;
+		Real dx = offset.x * radius;
+		Real dy = offset.y * radius;
+		*retPos = m_baseCenter;
+		retPos->x += dx;
+		retPos->y += dy;
+		retPos->z = TheTerrainLogic->getGroundHeight(retPos->x, retPos->y);
+		return;
+	}
+
+	AIPlayer::computeSuperweaponTarget(power, retPos, playerNdx, weaponRadius);
+}
