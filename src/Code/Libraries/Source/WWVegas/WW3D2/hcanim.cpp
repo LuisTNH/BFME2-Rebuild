@@ -36,6 +36,13 @@ enum
 static const unsigned long W3D_TIMECODED_BINARY_MOVEMENT_FLAG = 0x80000000UL;
 static const unsigned long ANIM_CACHE_INVALID_FRAME = 0x0FFFFFFFUL;
 
+// One adaptive-delta packet: a filter index, then sixteen signed nybbles.
+static const int ADAPTIVE_DELTA_PACKET_SIZE = 9;
+
+// Zero Hour's filtertable, 0x009B67D8; the constructor 0x00195F60 fills entries 16 to 255.
+// BFME2Encoding1MotionChannel and BFME2Encoding2MotionChannel have their own copy at 0x009B6C28.
+extern float bfme2AdaptiveDeltaFilterTable[256];
+
 // FUNCTION: BFME2 0x0018F0E0 size=159 name=??0HCompressedAnimClass@@QAE@XZ evidence=N:ledger tier=B hypothesis:Z
 HCompressedAnimClass::HCompressedAnimClass(void) :
 	NumFrames(0),
@@ -360,6 +367,62 @@ int HCompressedAnimClass::Get_Memory_Usage()
 	}
 
 	return size;
+}
+
+// Zero Hour's two decompress overloads in one: without start values it starts at the uncompressed values of frame 0.
+template<int Components>
+void AdaptiveDeltaMotionChannelClass::decompress(unsigned long startFrame, float *startValue, unsigned long endFrame, float *value)
+{
+	AdaptiveDeltaData base;
+	base.Bytes = Data;
+
+	if (!startValue) {
+		startFrame = 0;
+		startValue = base.Values;
+	}
+
+	// There are no deltas past the last frame, so the start values are kept.
+	if (endFrame >= (unsigned long)NumFrames)
+		startFrame = endFrame;
+
+	// Skip the uncompressed values and the packets before startFrame.
+	base.Bytes += sizeof(float) * Components + ADAPTIVE_DELTA_PACKET_SIZE * Components * (startFrame >> 4);
+
+	for (int vi = 0; vi < Components; vi++) {
+		float last_value = startValue[vi];
+
+		if (startFrame < endFrame) {
+			const unsigned char *packet = base.Bytes;
+			int fi = startFrame & 0xF;
+			unsigned long frame = startFrame;
+
+			do {
+				unsigned long filter_index = *packet;
+				packet++;
+
+				const float filter = bfme2AdaptiveDeltaFilterTable[filter_index] * Scale;
+
+				do {
+					// Sign-extend the nybble; the low one comes first.
+					int factor = packet[fi >> 1] << 24;
+					if (!(fi & 1))
+						factor <<= 4;
+					factor >>= 28;
+
+					last_value += factor * filter;
+
+					if (++frame >= endFrame)
+						break;
+				} while (++fi < 16);
+
+				fi = 0;
+				packet += ADAPTIVE_DELTA_PACKET_SIZE * Components - 1;
+			} while (frame < endFrame);
+		}
+
+		value[vi] = last_value;
+		base.Bytes += ADAPTIVE_DELTA_PACKET_SIZE;
+	}
 }
 
 template<int Components>

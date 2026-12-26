@@ -175,6 +175,13 @@ private:
 };
 // SIZE 0x18
 
+// An adaptive-delta channel's data: one uncompressed float per component, then the packets.
+union AdaptiveDeltaData
+{
+	unsigned char *Bytes;
+	float *Values;
+};
+
 template<int Components>
 struct AdaptiveDeltaCacheStruct
 {
