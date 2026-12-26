@@ -1,7 +1,8 @@
 // AIUpgradeHeuristicFortress.h: rates an upgrade by whether enemy attackers or heroes stand near one of the
 // player's fortresses.
-// It is the heuristic for type three (Rva005DA831 in AIUpgradeHeuristic.h, whose constructor sets both members); the
-// recorded name of the rating function is not virtual, so it cannot be declared as that class's override.
+// It is the heuristic for type three, which AIUpgradeHeuristic.h declares as Rva005DA831; that constructor sets both
+// members. The recorded name of the rating function is not virtual, although it fills the first slot of that class's
+// table, so it cannot be declared as the override there. The virtual destructor below only reserves the table pointer.
 #pragma once
 #ifndef BFME2_AIUPGRADEHEURISTICFORTRESS_H
 #define BFME2_AIUPGRADEHEURISTICFORTRESS_H
