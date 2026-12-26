@@ -25,7 +25,7 @@ public:
 	// (0x00042526: memset 0x4C, returns this; the WeaponTemplateSet ctor 0x0033A888 builds
 	// its six sets through it), a local is memset in place. clear() is inline
 	// (WeaponTemplateSet::clear 0x002C752F memsets in place).
-	ModelConditionFlags() { memset(m_bits, 0, sizeof(m_bits)); }
+	ModelConditionFlags() throw() { memset(m_bits, 0, sizeof(m_bits)); }
 	// 0x000B6253 (called, returns this): a set holding the five listed conditions;
 	// WeaponSet::setWeaponLock 0x002C8AAE and releaseWeaponLock 0x002C8B9B build their
 	// WEAPONLOCK_* mask through it.
