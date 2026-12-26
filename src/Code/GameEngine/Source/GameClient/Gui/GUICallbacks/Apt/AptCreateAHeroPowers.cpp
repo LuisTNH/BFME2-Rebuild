@@ -76,7 +76,9 @@ void AptCreateAHero::Powers::UpdatePalantirButtons()
 // FUNCTION: BFME2 0x005B2DDF size=42 name=?GetPowerData@Rva005B2DDF@@QAEPAXII@Z evidence=?:placeholder tier=A
 AptCreateAHero::Powers::PowerCell *AptCreateAHero::Powers::GetPowerData(unsigned int row, unsigned int column)
 {
-	if (row >= m_availableRows.size() || column >= 4)
+	if (row >= m_availableRows.size())
+		return 0;
+	if (column >= 4)
 		return 0;
 	return m_availableRows[row].m_cells[column];
 }
