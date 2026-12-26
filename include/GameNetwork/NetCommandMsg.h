@@ -32,6 +32,7 @@ enum NetCommandType
 	NETCOMMANDTYPE_FRAMEINFO = 3,		// NetFrameCommandMsg's constructor 0x004CEEC3 stores 3
 	NETCOMMANDTYPE_GAMECOMMAND = 4,		// NetGameCommandMsg's constructors store 4
 	NETCOMMANDTYPE_REQUESTGAMESPYSTATSAUTHKEY = 5,	// NetRequestGameSpyStatsAuthKeyCommandMsg's constructor 0x004D64F5 stores 5
+	NETCOMMANDTYPE_GAMESPYSTATSAUTHKEY = 6,	// processNetCommand 0x004D2F04 routes 6 to processGameSpyStatsAuthKeyCommand 0x004CFE24
 	NETCOMMANDTYPE_REQUESTPLAYERLEAVE = 7,	// NetRequestPlayerLeaveCommandMsg's constructor 0x004D5A10 stores 7
 	NETCOMMANDTYPE_INFORMPLAYERLEAVEFRAME = 8,	// NetInformPlayerLeaveFrameCommandMsg's constructor 0x004D59D1 stores 8
 	NETCOMMANDTYPE_REQUESTFRAMEDATA = 9,	// NetRequestFrameDataCommandMsg's constructor 0x004D5A30 stores 9
@@ -42,6 +43,10 @@ enum NetCommandType
 	NETCOMMANDTYPE_CHAT = 14,			// NetChatCommandMsg's constructor 0x004D6134 stores 0xE
 	NETCOMMANDTYPE_PROGRESS = 15,		// NetProgressCommandMsg's constructor 0x004D582B stores 0xF
 	NETCOMMANDTYPE_LOADCOMPLETE = 16,	// ConnectionManager::loadProgressComplete 0x004D02F6 stores 0x10
+	NETCOMMANDTYPE_TIMEOUTSTART = 17,	// processNetCommand 0x004D2F04 calls GameLogic 0x0023CF83 (Zero Hour's timeOutGameStart)
+	NETCOMMANDTYPE_ROUTERFALLBACK = 23,	// NetRouterFallbackCommandMsg's constructor 0x004CEEE8 stores 0x17
+	NETCOMMANDTYPE_DISCONNECTSTART = 24,	// processNetCommand 0x004D2F04 hands the types between these two
+	NETCOMMANDTYPE_DISCONNECTEND = 29,	// to the disconnect manager
 	NETCOMMANDTYPE_DISCONNECTKEEPALIVE = 25,	// NetDisconnectKeepAliveCommandMsg's constructor 0x004D57DC stores 0x19
 	NETCOMMANDTYPE_DISCONNECTPLAYER = 26,	// NetDisconnectPlayerCommandMsg's constructor 0x004D57F1 stores 0x1A
 	NETCOMMANDTYPE_DISCONNECTVOTE = 27,		// DisconnectManager::processDisconnectCommand 0x004D46AF routes 0x1B to processDisconnectVote

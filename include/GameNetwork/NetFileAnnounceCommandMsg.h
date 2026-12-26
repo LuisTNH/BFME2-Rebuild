@@ -19,6 +19,7 @@ public:
 	virtual ~NetFileAnnounceCommandMsg();						// slot 0, 0x004D62F7 (deleting 0x004D6AD5)
 	AsciiString getPortableFilename() const;					// 0x002D9BA6 (folded)
 	void setPortableFilename(AsciiString name);					// 0x00590F13 (folded)
+	void setRealFilename(AsciiString name);						// 0x004D6250 (folded with NetFileCommandMsg's)
 	UnsignedShort getFileID();									// 0x004D5973
 	void setFileID(UnsignedShort fileID);						// 0x004D5978
 	UnsignedByte getPlayerMask();								// 0x001DCD01
