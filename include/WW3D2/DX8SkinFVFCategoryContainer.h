@@ -4,16 +4,29 @@
 // pointer (+0x304), sets the tail +0xF4 when the list was empty and adds the mesh model's vertex count (+0x28) to the
 // dword at +0xE8; clearVisibleSkinList 0x00143C60 empties the list (clearing every next pointer) and zeroes +0xE8
 // and +0xEC; Reset 0x001444B0 clears it, deletes every texture category of each pass and releases the index
-// buffer. Check_If_Mesh_Fits 0x00143C20 compares the index buffer's free count. SIZE 0xF8.
+// buffer. Check_If_Mesh_Fits 0x00143C20 compares the index buffer's free count. The constructor
+// 0x001455B0 picks the vertex format by its second flag (XYZNDUV2 when set, XYZNUV1 otherwise) and keeps that flag at
+// +0xF8; Register_Mesh_Type 0x00145C30 expands it with the flag clear and allocates 0xFC bytes. SIZE 0xFC.
 #pragma once
 #ifndef BFME2_DX8SKINFVFCATEGORYCONTAINER_H
 #define BFME2_DX8SKINFVFCATEGORYCONTAINER_H
 
 #include "WW3D2/DX8FVFCategoryContainer.h"
+#include "WW3D2/VertexFormats.h"
 
 class DX8SkinFVFCategoryContainer : public DX8FVFCategoryContainer
 {
 public:
+	DX8SkinFVFCategoryContainer(bool sorting, bool field_f8) :			// 0x001455B0
+		DX8FVFCategoryContainer(field_f8 ? DX8_FVF_XYZNDUV2 : DX8_FVF_XYZNUV1, sorting),
+		VisibleVertexCount(0),
+		Field_EC(0),
+		VisibleSkinHead(NULL),
+		VisibleSkinTail(NULL),
+		Field_F8(field_f8)
+	{
+	}
+
 	virtual void Render(void);							// 1: 0x00148520
 	virtual void Add_Mesh(MeshModelClass *mmc);					// 2: 0x00146EE0
 	virtual void Log(bool only_visible);						// 3: folded empty body
@@ -34,8 +47,9 @@ private:
 	int Field_EC;					// +0xEC cleared with the list; role not seen yet
 	MeshClass *VisibleSkinHead;			// +0xF0
 	MeshClass *VisibleSkinTail;			// +0xF4
+	bool Field_F8;					// +0xF8 set by the constructor's second argument; role not seen yet
 };
 
-typedef char DX8SkinFVFCategoryContainerSize[(sizeof(DX8SkinFVFCategoryContainer) == 0xF8) ? 1 : -1];
+typedef char DX8SkinFVFCategoryContainerSize[(sizeof(DX8SkinFVFCategoryContainer) == 0xFC) ? 1 : -1];
 
 #endif

@@ -61,6 +61,7 @@ public:
 		VertexMaterialClass *vmat, VertexMaterialClass *new_vmat, unsigned int pass);	// 0x001465C0
 
 	unsigned int Get_FVF(void) const { return FVF; }
+	bool Is_Sorting(void) const { return Sorting; }
 
 	static unsigned int Define_FVF(MeshModelClass *mmc, bool enable_lighting);
 
