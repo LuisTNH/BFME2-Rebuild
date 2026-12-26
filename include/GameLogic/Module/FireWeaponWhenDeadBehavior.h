@@ -37,6 +37,9 @@ public:
 	virtual void onDie(const DamageInfo *damageInfo);	// DieModuleInterface slot 0 at +0x28 (0x00482C4A)
 
 protected:
+	const FireWeaponWhenDeadBehaviorModuleData *getFireWeaponWhenDeadBehaviorModuleData() const { return static_cast<const FireWeaponWhenDeadBehaviorModuleData *>(m_moduleData); }
+	Bool isUpgradeActive() const { return isAlreadyUpgraded(); }
+
 	virtual void xfer(Xfer *xfer);
 
 	// UpgradeMux (table 0x00C496A0 at +0x20)

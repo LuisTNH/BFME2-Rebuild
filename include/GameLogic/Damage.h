@@ -221,7 +221,7 @@ public:
 	Bool m_unk0x4C;								// 0x4C not transferred
 	Real m_unk0x50;								// 0x50 default 1.0, not transferred
 	Real m_unk0x54;								// 0x54 default 100.0, not transferred
-	Real m_unk0x58[3];							// 0x58 not transferred
+	Coord3D m_unk0x58;							// 0x58 not transferred (the copy 0x0033F16E moves it as one structure)
 	Real m_unk0x64;								// 0x64 xfer v3
 };
 // Retail's copy is the COMDAT 0x00263653 (too large to expand where DamageInfo's constructor calls it).
@@ -247,9 +247,7 @@ inline DamageInfoInput::DamageInfoInput()
 	m_shockWaveTaperOff = 0.0f;
 	m_unk0x4C = false;
 	m_unk0x54 = 100.0f;
-	m_unk0x58[0] = 0.0f;
-	m_unk0x58[1] = 0.0f;
-	m_unk0x58[2] = 0.0f;
+	m_unk0x58.zero();
 	m_unk0x64 = 0.0f;
 }
 // SIZE 0x68

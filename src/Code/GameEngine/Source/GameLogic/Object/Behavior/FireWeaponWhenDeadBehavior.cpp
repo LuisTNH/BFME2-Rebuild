@@ -5,8 +5,10 @@
 // Edges: left=unknown-rows right=unknown-rows
 #include "GameLogic/Module/FireWeaponWhenDeadBehavior.h"
 #include "Common/NameKeyGenerator.h"
+#include "Common/Player.h"
 #include "Common/Xfer.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/WeaponStore.h"
 #include "GameLogic/Module/FireWeaponWhenDeadBehaviorModuleData.h"
 // FUNCTION: BFME2 0x00482BB9 size=34 name=?update@FireWeaponWhenDeadBehavior@@UAE?AW4UpdateSleepTime@@XZ evidence=N:ledger tier=B hypothesis:mm1-neighbour-class
 UpdateSleepTime FireWeaponWhenDeadBehavior::update()
@@ -51,6 +53,45 @@ static const UnsignedInt &largerOf(const UnsignedInt &a, const UnsignedInt &b)
 }
 
 // FUNCTION: BFME2 0x00482C4A size=310 name=?onDie@FireWeaponWhenDeadBehavior@@UAEXPBVDamageInfo@@@Z evidence=N:ledger
+void FireWeaponWhenDeadBehavior::onDie(const DamageInfo *damageInfo)
+{
+	const FireWeaponWhenDeadBehaviorModuleData *data = getFireWeaponWhenDeadBehaviorModuleData();
+	if (m_delayFrames > 0)
+	{
+		// A delayed weapon keeps the killing blow; update() counts down and fires it.
+		m_deathDamage = *damageInfo;
+		setWakeFrame(getObject(), UPDATE_SLEEP_NONE);
+		return;
+	}
+	if (!isUpgradeActive() && !getFireWeaponWhenDeadBehaviorModuleData()->m_startsActive)
+		return;
+	if (!data->m_dieMuxData.isDieApplicable(getObject(), damageInfo))
+		return;
+
+	// Cancelling a construction must not set the weapon off, nor may an unfinished building unless the data allows it.
+	Object *obj = getObject();
+	if (obj->testStatus(OBJECT_STATUS_BUILD_BEING_CANCELED))
+		return;
+	if (!data->m_activeDuringConstruction && obj->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION))
+		return;
+
+	UpgradeMaskType activation, conflicting;
+	getUpgradeActivationMasks(activation, conflicting);
+	Object *owner = getObject();
+	if (owner->m_upgrades.rva00406F9C(&conflicting))
+		return;
+	const Player *player = owner->getControllingPlayer();
+	if (player->m_upgradesCompleted.rva00406F9C(&conflicting))
+		return;
+
+	if (data->m_deathWeapon)
+	{
+		Coord3D position;
+		getObject()->transformPoint(&data->m_weaponOffset, &position);
+		TheWeaponStore->createAndFireTempWeapon(data->m_deathWeapon, getObject(), &position);
+	}
+}
+
 // FUNCTION: BFME2 0x00482D80 size=203 name=??0FireWeaponWhenDeadBehavior@@QAE@PAVThing@@PBVModuleData@@@Z evidence=N:ledger
 FireWeaponWhenDeadBehavior::FireWeaponWhenDeadBehavior(Thing *thing, const ModuleData *moduleData)
 	: UpdateModule(thing, moduleData)
