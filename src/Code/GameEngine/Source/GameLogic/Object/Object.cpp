@@ -1078,25 +1078,25 @@ FoundationAIUpdateInterface *Object::rva0028BCF4() const
 }
 
 // FUNCTION: BFME2 0x0028BD17 size=35 name=?rva0028BD17@Object@@QBEPAXXZ evidence=?:placeholder tier=A
-void *Object::rva0028BD17() const
+GettingBuiltBehaviorInterface *Object::rva0028BD17() const
 {
 	for (BehaviorModule **b = m_behaviors; *b; ++b)
 	{
 		void *found = (*b)->slot32();
 		if (found)
-			return found;
+			return static_cast<GettingBuiltBehaviorInterface *>(found);
 	}
 	return NULL;
 }
 
 // FUNCTION: BFME2 0x0028BD3A size=35 name=?rva0028BD3A@Object@@QBEPAXXZ evidence=?:placeholder tier=A
-void *Object::rva0028BD3A() const
+ClickReactionBehaviorInterface *Object::rva0028BD3A() const
 {
 	for (BehaviorModule **b = m_behaviors; *b; ++b)
 	{
 		void *found = (*b)->slot33();
 		if (found)
-			return found;
+			return static_cast<ClickReactionBehaviorInterface *>(found);
 	}
 	return NULL;
 }
@@ -3382,9 +3382,10 @@ void Object::clearModelConditionFlagsForHorde(const int *flags)
 		if (horde)
 		{
 			ContainmentListView members = horde->hordeSlot66();
+			const ModelConditionFlags &conditions = (const ModelConditionFlags &)*flags;
 			for (ContainmentList::const_iterator it = members.objects().begin(); it != members.objects().end(); ++it)
-				(*it)->clearModelConditionFlags((const ModelConditionFlags &)*flags);
-			leader->clearModelConditionFlags((const ModelConditionFlags &)*flags);
+				(*it)->clearModelConditionFlags(conditions);
+			leader->clearModelConditionFlags(conditions);
 		}
 	}
 }
