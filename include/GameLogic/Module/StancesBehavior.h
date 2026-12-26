@@ -86,4 +86,6 @@ public:
 typedef char StancesBehavior_size[(sizeof(StancesBehavior) == 0x34) ? 1 : -1];
 typedef char StancesBehavior_off_m_unk0x30[(offsetof(StancesBehavior, m_unk0x30) == 0x30) ? 1 : -1];
 
+NameKeyType Rva0045EE2CGet();	// the StancesBehavior module name key
+
 #endif

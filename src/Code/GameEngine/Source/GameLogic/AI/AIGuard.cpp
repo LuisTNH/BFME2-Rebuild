@@ -26,6 +26,10 @@
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/DockingDesyncLog.h"
 #include "GameClient/GameClient.h"
+#include "Common/Player.h"
+#include "GameLogic/Module/StancesBehavior.h"
+#include <math.h>
+#include "WWMath/FloatToLong.h"
 // FUNCTION: BFME2 0x00542C19 size=11 name=??1AIGuardMachine@@UAE@XZ evidence=N:ledger tier=B hypothesis:Z
 AIGuardMachine::~AIGuardMachine()
 {
@@ -272,6 +276,127 @@ Coord3D AIGuardMachine::findPositionToGuard() const
 }
 
 // FUNCTION: BFME2 0x005433FA size=929 name=?lookForInnerTarget@AIGuardMachine@@QAE_NXZ evidence=N:ledger tier=A
+Bool AIGuardMachine::lookForInnerTarget()
+{
+	Object *owner = getOwner();
+	if (!owner->isAbleToAttack())
+		return false;	// my, that was easy
+
+	Object *goal = owner->getAI()->getStateMachine()->getGoalObject();
+	if (goal && goal->getRelationship(owner) == ENEMIES)
+	{
+		setNemesisID(goal->getID());
+		return true;
+	}
+
+	// Check if team auto targets same victim.
+	if (owner->getTeam()->getPrototype()->getTemplateInfo()->m_attackCommonTarget)
+	{
+		Object *teamVictim = owner->getTeam()->getTeamTargetObject();
+		if (teamVictim)
+		{
+			setNemesisID(teamVictim->getID());
+			return true;	// Transitions to AIGuardInnerState.
+		}
+	}
+
+	Object *targetToGuard = TheGameLogic->findObjectByID(m_targetToGuard);
+	Team *teamToGuard = TheTeamFactory->findTeamByID(m_teamToGuard);
+	Coord3D pos;
+	if (targetToGuard)
+		pos = *targetToGuard->getPosition();
+	else if (teamToGuard)
+		teamToGuard->rva0039E5B9(&pos);
+	else
+		pos = *getPositionToGuard();
+
+	const PolygonTrigger *area = getAreaToGuard();
+	Real visionRange = AIGuardMachine::getStdGuardRange(owner);
+	Bool scan = true;
+	if (area)
+	{
+		if (TheGameLogic->getFrame() < m_unk0x70 + TheAI->getAiData()->m_guardEnemyScanRate)
+			scan = false;
+		else
+			m_unk0x70 = TheGameLogic->getFrame();
+		visionRange = area->m_polygon.getRadius();
+		area->getCenterPoint(&pos);
+	}
+
+	if (pos.x == 0.0f && pos.y == 0.0f)
+		pos = *owner->getPosition();
+
+	Int mood = owner->rva0028F4EF();
+	if (mood == 0)
+		return false;
+	if (mood == 1)
+	{
+		UpdateModule *module = owner->findUpdateModule(Rva0045EE2CGet());
+		StancesBehavior *stances = static_cast<StancesBehavior *>(module);
+		if (stances && stances->rva0045ED4B() == 3)
+			return false;
+	}
+
+	UnsignedInt qualifiers = AI::CAN_ATTACK;
+	if (TheAI->getAiData()->m_attackUsesLineOfSight && owner->isKindOf(KINDOF_ATTACK_NEEDS_LINE_OF_SIGHT))
+		qualifiers |= AI::CAN_SEE;
+	if (TheAI->getAiData()->m_attackIgnoreInsignificantBuildings)
+		qualifiers |= AI::IGNORE_INSIGNIFICANT_BUILDINGS;
+	if (owner->getAI()->getAIUpdateModuleData()->m_autoAcquireEnemiesWhenIdle)
+		qualifiers |= AI::ATTACK_BUILDINGS;
+	if (owner->getControllingPlayer() && owner->getControllingPlayer()->m_playerType == PLAYER_HUMAN)
+		qualifiers |= AI::UNFOGGED;
+	qualifiers |= 0x40;
+	if (owner->testStatus(OBJECT_STATUS_STAND_GROUND))
+		qualifiers |= AI::WITHIN_ATTACK_RANGE;
+	if (owner->getControllingPlayer()->m_playerType == PLAYER_COMPUTER)
+		qualifiers |= 0x80;
+
+	Object *target = NULL;
+	if (scan)
+	{
+		const AttackPriorityInfo *info = owner->getAI()->m_attackInfo;
+		target = TheAI->findClosestEnemy(owner, &pos, visionRange, qualifiers, info, NULL, 0);
+		if (target == NULL && area == NULL)
+		{
+			Coord3D guardPos = findPositionToGuard();
+			Real dx = guardPos.x - owner->getPosition()->x;
+			Real dy = guardPos.y - owner->getPosition()->y;
+			Real range = visionRange * 0.5f;
+			if (dx * dx + dy * dy > range * range)
+			{
+				const AttackPriorityInfo *ownerInfo = owner->getAI()->m_attackInfo;
+				target = TheAI->findClosestEnemy(owner, range, qualifiers, ownerInfo, NULL, 0);
+			}
+		}
+	}
+	if (target && target->isKindOf(KINDOF_HORDE))
+		target = target->adjustVictim(owner, true, 0);
+	if (target)
+	{
+		setNemesisID(target->getID());
+		return true;	// Transitions to AIGuardInnerState.
+	}
+
+	if (area)
+	{
+		Coord3D center = m_unk0x54;
+		ICoord3D point(Float_To_Long((float)floor(center.x)), Float_To_Long((float)floor(center.y)), Float_To_Long((float)floor(center.z)));
+		if (m_unk0x60 && !const_cast<PolygonTrigger *>(area)->pointInTrigger(point))
+		{
+			const AttackPriorityInfo *info = owner->getAI()->m_attackInfo;
+			Object *target = TheAI->findClosestEnemy(owner, &pos, visionRange, qualifiers, info, NULL, 0);
+			if (target && target->isKindOf(KINDOF_HORDE))
+				target = target->adjustVictim(owner, true, 0);
+			if (target)
+			{
+				setNemesisID(target->getID());
+				return true;
+			}
+		}
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x0054379B size=315 name=?onEnter@AIGuardInnerState@@UAE?AW4StateReturnType@@XZ evidence=N:ledger tier=A
 StateReturnType AIGuardInnerState::onEnter()
