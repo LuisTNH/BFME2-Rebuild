@@ -81,6 +81,7 @@ public:
 	int Is_Orthogonal() const;											// 0x00712D90
 	static bool Solve_Linear_System(Matrix3D &system);					// 0x00712F30
 	static void Inverse_Transform_Vector(const Matrix3D &tm, const Vector3 &in, Vector3 *out);
+	static void Inverse_Rotate_Vector(const Matrix3D &tm, const Vector3 &in, Vector3 *out);	// 0x0013F160
 	void Set(const Quaternion &rot, const Vector3 &pos);				// 0x00713260
 	void Set(const Vector3 &axis, float s, float c);
 	void Set(const Vector3 &axis, float angle);

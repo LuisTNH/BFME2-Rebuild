@@ -4,5 +4,21 @@
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 // Edges: left=unknown-rows right=no-edge-evidence; proof_first=false
 // Hypothesis rules: hypothesis:name:invented
+#include "WWMath/Matrix3D.h"
+
 // FUNCTION: BFME2 0x0013F160 size=181 name=?Inverse_Rotate_Vector@Matrix3D@@SAXABV1@ABVVector3@@PAV2@@Z evidence=N:ledger tier=B hypothesis:name:invented
+void Matrix3D::Inverse_Rotate_Vector(const Matrix3D &tm, const Vector3 &in, Vector3 *out)
+{
+	Vector3 tmp;
+	const Vector3 *v;
+	if (out == &in) {
+		tmp = in;
+		v = &tmp;
+	} else {
+		v = &in;
+	}
+	out->X = (tm[0][0] * v->X + tm[1][0] * v->Y + tm[2][0] * v->Z);
+	out->Y = (tm[0][1] * v->X + tm[1][1] * v->Y + tm[2][1] * v->Z);
+	out->Z = (tm[0][2] * v->X + tm[1][2] * v->Y + tm[2][2] * v->Z);
+}
 
