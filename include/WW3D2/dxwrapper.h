@@ -606,7 +606,7 @@ __forceinline void DXWrapper::Set_DX8_Render_State_Inline(unsigned long state, u
 
 __forceinline void DXWrapper::Set_Shader_Inline(const ShaderClass &shader)
 {
-	if (!ShaderClass::ShaderDirty && shader.Get_Bits() == render_state.shader.Get_Bits()) {
+	if (!ShaderClass::ShaderDirty && shader == render_state.shader) {
 		return;
 	}
 	render_state.shader = shader;

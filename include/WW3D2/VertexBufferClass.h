@@ -76,6 +76,7 @@ public:
 
 		void *Get_Vertex_Array(void) { return Vertices; }
 		VertexFormatXYZDUV2 *Get_Dual_Textured_Vertex_Array(void) { return static_cast<VertexFormatXYZDUV2 *>(Vertices); }
+		char *Get_Vertex_Bytes(void) { return static_cast<char *>(Vertices); }		// for a vertex addressed through its FVF_Info offsets
 	};
 
 protected:
@@ -165,6 +166,7 @@ public:
 		WriteLockClass(DynamicVBAccessClass *vb_access);		// 0x0013AA00
 		~WriteLockClass();										// 0x0013AB00
 		VertexFormatXYZNDUV2 *Get_Formatted_Vertex_Array() { return (VertexFormatXYZNDUV2 *)Vertices; }
+		char *Get_Vertex_Bytes(void) { return static_cast<char *>(Vertices); }		// for a vertex addressed through its FVF_Info offsets
 	};
 
 	friend class WriteLockClass;
