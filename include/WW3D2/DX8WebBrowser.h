@@ -9,6 +9,8 @@
 
 struct IDirect3DDevice9;
 
+class __declspec(uuid("2b2cc8b0-2dc0-48c6-b6fd-c07820a6477e")) FEBrowserEngine2;
+
 struct __declspec(uuid("ee883b17-0778-4b18-a12b-e44c0d298412")) IFEBrowserEngine2 : IDispatch
 {
 	virtual HRESULT __stdcall raw_Initialize(IDirect3DDevice9 *d3ddevice) = 0;
@@ -22,6 +24,22 @@ struct __declspec(uuid("ee883b17-0778-4b18-a12b-e44c0d298412")) IFEBrowserEngine
 	virtual HRESULT __stdcall raw_D3DUpdate() = 0;
 	virtual HRESULT __stdcall raw_Reserved2() = 0;
 	virtual HRESULT __stdcall raw_SetUpdateRate(BSTR browsername, long updaterate) = 0;
+	virtual HRESULT __stdcall get_BadPageURL(BSTR *url) = 0;
+	virtual HRESULT __stdcall put_BadPageURL(BSTR url) = 0;
+	virtual HRESULT __stdcall get_LoadingPageURL(BSTR *url) = 0;
+	virtual HRESULT __stdcall put_LoadingPageURL(BSTR url) = 0;
+	virtual HRESULT __stdcall get_MouseFileName(BSTR *filename) = 0;
+	virtual HRESULT __stdcall put_MouseFileName(BSTR filename) = 0;
+	virtual HRESULT __stdcall get_MouseBusyFileName(BSTR *filename) = 0;
+	virtual HRESULT __stdcall put_MouseBusyFileName(BSTR filename) = 0;
+
+	HRESULT Initialize(IDirect3DDevice9 *d3ddevice)
+	{
+		HRESULT hr = raw_Initialize(d3ddevice);
+		if (FAILED(hr))
+			_com_issue_errorex(hr, this, __uuidof(this));
+		return hr;
+	}
 
 	HRESULT D3DRender(long backbufferindex)
 	{
@@ -94,6 +112,7 @@ _COM_SMARTPTR_TYPEDEF(IFEBrowserEngine2, __uuidof(IFEBrowserEngine2));
 class DX8WebBrowser
 {
 public:
+	static bool Initialize(const char *badpageurl, const char *loadingpageurl, const char *mousefilename, const char *mousebusyfilename);
 	static void Shutdown();
 	static void Update();
 	static void Render(int backbufferindex);
