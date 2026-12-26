@@ -7,7 +7,9 @@
 // Edges: left=unknown-rows right=unknown-rows; proof_first=false
 // Hypothesis rules: hypothesis:K
 #include <d3dx9effect.h>
+#include "WW3D2/FXShaderParameterSourceNamespaceSAS.h"
 #include "WW3D2/WW3D.h"
+#include "WW3D2/dxwrapper.h"
 
 // FUNCTION: BFME2 0x0014D440 size=52 name=?rva0014D440@SourceNamespace_Matrix@FXShaderParameterSourceNamespaceSAS@@QAEXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=B hypothesis:mm1-neighbour-callers+class
 // FUNCTION: BFME2 0x0014D474 size=87 name=?SetInverse@SourceNamespace_Matrix@FXShaderParameterSourceNamespaceSAS@@QAEXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:mm1-neighbour-callers+class
@@ -40,8 +42,16 @@ void Apply_SAS_Time(ID3DXEffect *effect, const char *parameter)
 // FUNCTION: BFME2 0x0014DB51 size=12 name=?get@Rva0014DB51DivAvgField@@QBEHXZ evidence=?:placeholder tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0014DCC8 size=404 name=?slot02@Matrix_WorldToView@SourceNamespace_Camera@FXShaderParameterSourceNamespaceSAS@@UAEXAAVRva0007671F@@@Z evidence=N:ledger tier=B hypothesis:K
+void FXShaderParameterSourceNamespaceSAS::SourceNamespace_Camera::Matrix_WorldToView::slot02(Matrix4x4 &matrix)
+{
+	DXWrapper::Get_Transform_Inline(D3DTS_VIEW, matrix);
+}
 
 // FUNCTION: BFME2 0x0014DE5C size=300 name=?slot02@Matrix_Projection@SourceNamespace_Camera@FXShaderParameterSourceNamespaceSAS@@UAEXAAVRva0007671F@@@Z evidence=N:ledger tier=B hypothesis:K
+void FXShaderParameterSourceNamespaceSAS::SourceNamespace_Camera::Matrix_Projection::slot02(Matrix4x4 &matrix)
+{
+	DXWrapper::Get_Transform_Inline(D3DTS_PROJECTION, matrix);
+}
 
 // FUNCTION: BFME2 0x0014DF88 size=93 name=?rva0014DF88@SourceNamespace_Skeleton@FXShaderParameterSourceNamespaceSAS@@QAEXPAUID3DXEffect@@PBD@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -52,6 +62,10 @@ void Apply_SAS_Time(ID3DXEffect *effect, const char *parameter)
 // FUNCTION: BFME2 0x0014E709 size=1227 name=?SetArray_MeshToJointToWorld_Matrix4x4@SourceNamespace_Skeleton@FXShaderParameterSourceNamespaceSAS@@QAEXPAUID3DXEffect@@PBD@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x0014EBD4 size=404 name=?slot02@Matrix_MeshToJointToWorld@SourceNamespace_Skeleton@FXShaderParameterSourceNamespaceSAS@@UAEXAAVRva0007671F@@@Z evidence=N:ledger tier=B hypothesis:K
+void FXShaderParameterSourceNamespaceSAS::SourceNamespace_Skeleton::Matrix_MeshToJointToWorld::slot02(Matrix4x4 &matrix)
+{
+	DXWrapper::Get_Transform_Inline(D3DTS_WORLD, matrix);
+}
 
 // FUNCTION: BFME2 0x0014ED68 size=674 name=?slot02@Matrix_MeshToJointToView@SourceNamespace_Skeleton@FXShaderParameterSourceNamespaceSAS@@UAEXAAVRva0007671F@@@Z evidence=N:ledger tier=B hypothesis:K
 
