@@ -15,7 +15,9 @@ void Rva00548C1ACleanup();
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/WindowLayout.h"
 #include "GameClient/GameWindowTransitionsHandler.h"
+#include "WWLib/systimer.h"
 #include "GameClient/Display.h"
+#include "GameClient/Image.h"
 #include "Common/GlobalData.h"
 #include "Common/MessageStream.h"
 #include "GameLogic/GameLogic.h"
@@ -341,6 +343,44 @@ WindowLayout *Shell::getPopupReplayLayout()
 }
 
 // FUNCTION: BFME2 0x0035C566 size=334 name=?update@Shell@@UAEXXZ evidence=N:ledger
+void Shell::update()
+{
+	static Int lastUpdate = timeGetTime();
+	static const Int shellUpdateDelay = 30;	// try to update 30 frames a second
+	Int now = timeGetTime();
+
+	// the shell updates are fixed in time so that animation speeds stay consistent
+	if (now - lastUpdate >= ((1000.0f / shellUpdateDelay) - 1))
+	{
+		// run the updates for every window layout on the stack
+		for (Int i = m_screenCount - 1; i >= 0; i--)
+			m_screenStack[i]->runUpdate(NULL);
+
+		m_animateWindowManager->update();
+
+		m_schemeManager->update();
+
+		// mark last time we ran the updates
+		lastUpdate = now;
+	}
+
+	if (!m_unknown53 && m_unknown52 && !m_shellMapOn)
+	{
+		m_unknown53 = true;
+		AsciiString imageName("ShellMapLowLOD");
+		const Image *image = TheMappedImageCollection->findImageByName(imageName);
+		if (image)
+		{
+			TheDisplay->setKeepMovieOnReset(true);
+			TheDisplay->SetStaticImage(const_cast<Image *>(image), 0, 0.0f, 0.0f, 1.0f, 1.0f);
+			TheTransitionHandler->reverse("FadeInGameMovie_NoAudio");
+			TheTransitionHandler->update();
+		}
+	}
+
+	if (!m_shellMapOn && !rva0035BD5D())
+		rva0035C2B9();
+}
 
 // FUNCTION: BFME2 0x0035C6B4 size=150 name=?findScreenByFilename@Shell@@QAEPAVWindowLayout@@VAsciiString@@@Z evidence=N:ledger
 WindowLayout *Shell::findScreenByFilename(AsciiString filename)
