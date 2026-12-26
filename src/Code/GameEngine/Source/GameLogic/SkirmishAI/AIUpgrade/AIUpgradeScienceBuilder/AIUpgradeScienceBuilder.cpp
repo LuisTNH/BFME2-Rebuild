@@ -8,7 +8,18 @@
 #include "GameLogic/SkirmishAI/AIUpgradeScienceBuilder.h"
 #include "Common/BitFlags.h"
 #include "Common/KindOf.h"
+#include "Common/RandomValue.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/PartitionFilterAlive.h"
+#include "GameLogic/PartitionFilterPlayerAffiliation.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Rva003959FA.h"
+#include "GameLogic/SkirmishAI/Rva005DAAB6.h"
+#include "GameLogic/SkirmishAI/SkirmishAIManager.h"
+
+// Two minutes pass between two expansion upgrades.
+static UnsignedInt s_expansionUpgradeDelay = BfmeLogicFramesPerSecond * 120;
 
 // FUNCTION: BFME2 0x0059764A size=73 name=?rva0059764A@AIUpgradeScienceBuilder@@QAE_NPAVObject@@@Z evidence=?:placeholder tier=B hypothesis:K
 
@@ -46,6 +57,35 @@ bool AIUpgradeScienceBuilder::isIgnoredObject(Object *object)
 // FUNCTION: BFME2 0x00597C58 size=472 name=?Register@AIUpgradeScienceBuilder@@UAEXPAVObject@@PAX@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x00597E30 size=377 name=?buildExpansionUpgrades@AIUpgradeScienceBuilder@@QAEXXZ evidence=N:ledger tier=A
+void AIUpgradeScienceBuilder::buildExpansionUpgrades()
+{
+	if (m_expansionUpgrades.empty())
+		return;
+	if (TheGameLogic->getFrame() - m_lastExpansionUpgradeFrame < s_expansionUpgradeDelay)
+		return;
+	Int phase = TheSkirmishAIManager->rva002A8AB1(m_player)->m_phase;
+	if (phase < 1)
+		return;
+
+	Rva005DAAB6 *upgrade = m_expansionUpgrades[GetGameLogicRandomValue(0, m_expansionUpgrades.size() - 1,
+		"C:\\projects\\bfme2patch103\\bfme2\\Code\\GameEngine\\Source\\GameLogic\\SkirmishAI\\AIUpgrade\\AIUpgradeScienceBuilder\\AIUpgradeScienceBuilder.cpp", 417)];
+	if (!upgrade || upgrade->m_unk0x2C || upgrade->vslot16(m_player))
+		return;
+
+	KindOfMaskType kinds;
+	kinds.set(KINDOF_CAN_ATTACK);
+	kinds.set(KINDOF_HERO);
+	ObjectIterator enemies = ThePartitionManager->iterateObjectsInRange(&upgrade->getLocation(), 400.0f, 0,
+		&PartitionFilterAlive().And(
+			PartitionFilterPlayerAffiliation(m_player, ALLOW_ENEMIES, true)).And(
+				Rva003959FA(kinds)), 0);
+	if (enemies.next())
+	{
+		upgrade->registerWithBuilder(m_player, false);
+		upgrade->m_unk0x2C = true;
+		m_lastExpansionUpgradeFrame = TheGameLogic->getFrame();
+	}
+}
 
 // FUNCTION: BFME2 0x00597FC5 size=66 name=?rva00597fc5@AIUpgradeScienceBuilder@@UAEXXZ evidence=?:placeholder tier=B hypothesis:cohesion
 

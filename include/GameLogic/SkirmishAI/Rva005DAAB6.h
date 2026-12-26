@@ -30,6 +30,8 @@ class Rva005DAA9E : public AIBuildable
 public:
 	void rva005DAA9E(Rva005DAA9ETriple *location) const;
 
+	friend class AIUpgradeScienceBuilder;	// sets the flag once it has requested the buildable
+
 protected:
 	Bool m_unk0x2C;					// +0x2C 0 at construction
 	Coord3D m_location;				// +0x30
