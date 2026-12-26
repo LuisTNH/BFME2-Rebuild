@@ -57,6 +57,9 @@ typedef char PartitionDataSize[(sizeof(PartitionData) == 0x11c) ? 1 : -1];
 // Links one PartitionData to one shroud cell; each side keeps its own list of these.
 class CellAndObjectIntersection
 {
+public:
+	ShroudManagerCell *getCell() { return m_cell; }
+
 private:
 	friend class ShroudManagerCell;
 

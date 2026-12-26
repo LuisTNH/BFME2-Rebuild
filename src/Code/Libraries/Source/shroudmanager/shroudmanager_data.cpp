@@ -11,6 +11,8 @@
 #include "shroudmanager/PartitionData.h"
 #include "shroudmanager/ShroudManagerImpl.h"
 #include "shroudmanager/ShroudClient.h"
+#include "shroudmanager/ShroudGhostClient.h"
+#include "shroudmanager/ShroudObjectClient.h"
 #include "WWMath/FloatToLong.h"
 
 // FUNCTION: BFME2 0x00739730 size=8 name=?rva00739730@Rva00739730@@QAEXHH@Z evidence=?:placeholder tier=B hypothesis:K
@@ -201,6 +203,76 @@ Real Rva0073A1C0FloatField::get() const
 // FUNCTION: BFME2 0x0073A650 size=115 name=?bfmeUpdateVRC@BfmeShroudVRC@@QAEDHHH@Z evidence=N:ledger tier=A
 
 // FUNCTION: BFME2 0x0073A6D0 size=392 name=?getShroudedStatus@PartitionData@@QAE?AW4ObjectShroudStatus@@H@Z evidence=N:ledger tier=A
+ObjectShroudStatus PartitionData::getShroudedStatus(Int playerIndex)
+{
+	if (playerIndex < 0 || playerIndex >= MAX_PLAYER_COUNT)
+		return OBJECTSHROUD_SHROUDED;
+
+	if (m_shroudedness[playerIndex] == OBJECTSHROUD_INVALID)
+	{
+		Int shroudedCells = 0;
+		Int foggedCells = 0;
+		Int cells = 0;
+		CellAndObjectIntersection *end = m_coiArray + m_coiInUseCount;
+		for (CellAndObjectIntersection *coi = m_coiArray; coi != end; ++coi)
+		{
+			ShroudManagerCell *cell = coi->getCell();
+			if (cell)
+			{
+				++cells;
+				switch (cell->getShroudStatus(playerIndex))
+				{
+					case CELLSHROUD_SHROUDED:
+						++shroudedCells;
+						break;
+					case CELLSHROUD_FOGGED:
+						++foggedCells;
+						break;
+				}
+			}
+		}
+
+		if (cells == 0 || shroudedCells == cells)
+		{
+			// off the map, or every cell I use is shrouded
+			m_shroudedness[playerIndex] = OBJECTSHROUD_SHROUDED;
+			m_everSeen[playerIndex] = false;
+			if (m_ghost && m_shroudednessPrevious[playerIndex] == OBJECTSHROUD_FOGGED)
+				m_ghost->freeSnapShot(playerIndex);
+		}
+		else if (shroudedCells + foggedCells == cells)
+		{
+			m_shroudedness[playerIndex] = OBJECTSHROUD_FOGGED;
+			if (m_object && m_ghost)
+			{
+				if (m_object->ShroudHideIfFogged(playerIndex))
+					m_shroudedness[playerIndex] = OBJECTSHROUD_SHROUDED;
+				else if (m_shroudednessPrevious[playerIndex] != OBJECTSHROUD_FOGGED)
+					m_ghost->snapShot(playerIndex);
+			}
+		}
+		else if (shroudedCells == 0 && foggedCells == 0)
+		{
+			m_everSeen[playerIndex] = true;
+			m_shroudedness[playerIndex] = OBJECTSHROUD_CLEAR;
+			if (m_ghost && m_shroudednessPrevious[playerIndex] != OBJECTSHROUD_CLEAR)
+				m_ghost->freeSnapShot(playerIndex);
+		}
+		else
+		{
+			m_everSeen[playerIndex] = true;
+			m_shroudedness[playerIndex] = OBJECTSHROUD_PARTIAL_CLEAR;
+			if (m_ghost && m_shroudednessPrevious[playerIndex] != OBJECTSHROUD_PARTIAL_CLEAR)
+				m_ghost->freeSnapShot(playerIndex);
+		}
+
+		// only remember the previous state of objects actually on the map
+		if (cells)
+			m_shroudednessPrevious[playerIndex] = m_shroudedness[playerIndex];
+	}
+
+	return m_shroudedness[playerIndex];
+}
 
 // FUNCTION: BFME2 0x0073A860 size=155 name=?bfmeCallXO@@YA_NHHHUBfmeArgXO@@@Z evidence=N:ledger tier=A
 
