@@ -18,6 +18,8 @@
 #include "Common/Coord3D.h"
 #include "GameLogic/AIGuardRetaliate.h"
 #include "GameLogic/AIStates.h"
+#include "Common/Team.h"
+#include "GameLogic/GameLogic.h"
 
 class Object;
 class PolygonTrigger;
@@ -55,6 +57,8 @@ public:
 	void setNemesisID(ObjectID id) { m_nemesisToAttack = id; }
 	ObjectID getTargetToGuardID() const { return m_targetToGuard; }		// the states look the object up through GameLogic::findObjectByID in place
 	UnsignedInt getTeamToGuardID() const { return m_teamToGuard; }			// +0x40: the states look the team up through TeamFactory::findTeamByID in place
+	Object *findTargetToGuardByID() { return TheGameLogic->findObjectByID(m_targetToGuard); }
+	Team *findTeamToGuardByID() { return TheTeamFactory->findTeamByID(m_teamToGuard); }
 
 protected:
 	virtual const char *GetSnapshotName() const;	// slot 2, 0x00542C24
@@ -110,6 +114,8 @@ public:
 protected:
 	virtual const char *GetSnapshotName() const;	// 0x00542D58
 	virtual void xfer(Xfer *xfer);				// (AITNGuardIdleState's slot 3 folds to it)
+
+	AIGuardMachine *getGuardMachine() const { return static_cast<AIGuardMachine *>(m_machine); }
 
 	UnsignedInt m_nextEnemyScanTime;			// +0x20 (Zero Hour name; onEnter sets it from the AI data's guard scan rate)
 	Coord3D m_guardeePos;						// +0x24 (Zero Hour name; the ctor zeroes it, xfer transfers it)
