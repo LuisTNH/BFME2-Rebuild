@@ -22,6 +22,7 @@ public:
 	static Real __fastcall Inv_Sqrt(Real value);		// 0x0004233A
 	// A second, stack-argument copy (PhysicsBehavior::rva00390E61 0x00390E61 calls it).
 	static Real __fastcall Inv_Sqrt_000423D3(Real value);			// 0x000423D3
+	static void Init(void);						// 0x00711AD0 (fills the arc cosine, arc sine, sine and inverse sine tables)
 	static Real Random_Float(void);					// 0x00711B90
 	static Real Random_Float(Real min, Real max);			// 0x0006598A (inline in Zero Hour)
 	static Real Sin(Real val);		// inline x87 (WWMath/wwmath.h); out-of-line copy 0x000659C5
