@@ -9,13 +9,20 @@
 #include "WW3D2/hcanim.h"
 #include "WW3D2/BFME2MotionChannel.h"
 #include "WW3D2/motchan.h"
+#include "WW3D2/htree.h"
+#include "WW3D2/w3d_file.h"
 #include "WWLib/chunkio.h"
 #include "WWMath/Matrix3D.h"
 #include "WWMath/Quaternion.h"
 #include "WWMath/Vector3.h"
 #include <new>
+#include <ctype.h>
 #include <string.h>
 #include "Common/NameKeyGenerator.h"
+#include "debug/Debug.h"
+
+bool bfmeRva000387C0();
+void _bfme_debugRecordCallsite(int kind);
 
 enum
 {
@@ -38,7 +45,7 @@ HCompressedAnimClass::HCompressedAnimClass(void) :
 	NodeMotion(NULL),
 	Channels(NULL)
 {
-	memset(Name, 0, sizeof(Name));
+	memset(Name, 0, W3D_NAME_LEN);
 	NameKey = TheNameKeyGenerator->nameToKey(Name);
 	memset(HTreeName, 0, sizeof(HTreeName));
 }
@@ -95,6 +102,29 @@ void HCompressedAnimClass::add_channel(TimeCodedMotionChannelClass *newchan)
 		break;
 	case ANIM_CHANNEL_FADE:
 		NodeMotion[idx].tc.Fade = newchan;
+		break;
+	}
+}
+
+void HCompressedAnimClass::add_channel(AdaptiveDeltaMotionChannelClass *newchan)
+{
+	int idx = newchan->PivotIdx;
+
+	switch (newchan->Type) {
+	case ANIM_CHANNEL_X:
+		NodeMotion[idx].ad.X = newchan;
+		break;
+	case ANIM_CHANNEL_Y:
+		NodeMotion[idx].ad.Y = newchan;
+		break;
+	case ANIM_CHANNEL_Z:
+		NodeMotion[idx].ad.Z = newchan;
+		break;
+	case ANIM_CHANNEL_Q:
+		NodeMotion[idx].ad.Q = newchan;
+		break;
+	case ANIM_CHANNEL_FADE:
+		NodeMotion[idx].ad.Fade = newchan;
 		break;
 	}
 }
@@ -394,6 +424,192 @@ void HCompressedAnimClass::Free(void)
 
 
 // FUNCTION: BFME2 0x0018FE90 size=1280 name=?Load_W3D@HCompressedAnimClass@@QAEHAAVChunkLoadClass@@@Z evidence=N:ledger tier=A
+int HCompressedAnimClass::Load_W3D(ChunkLoadClass &cload)
+{
+	// First make sure we release any memory in use
+	Free();
+
+	// Open the first chunk, it should be the animation header
+	if (!cload.Open_Chunk()) return LOAD_ERROR;
+
+	if (cload.Cur_Chunk_ID() != W3D_CHUNK_COMPRESSED_ANIMATION_HEADER) {
+		return LOAD_ERROR;
+	}
+
+	W3dCompressedAnimHeaderStruct aheader;
+	if (cload.Read(&aheader, sizeof(aheader)) != sizeof(aheader)) {
+		return LOAD_ERROR;
+	}
+
+	cload.Close_Chunk();
+
+	bool flavored = (aheader.Version == W3D_COMPRESSED_HANIM_VERSION_0_1);
+	if (!flavored && aheader.Version != W3D_COMPRESSED_HANIM_VERSION_1_0) {
+		return LOAD_ERROR;
+	}
+
+	strcpy(Name, aheader.HierarchyName);
+	strcat(Name, ".");
+	strcat(Name, aheader.Name);
+	for (char *c = Name; *c != 0; c++) {
+		*c = toupper(*c);
+	}
+	NameKey = TheNameKeyGenerator->nameToKey(Name);
+
+	strncpy(HTreeName, aheader.HierarchyName, sizeof(HTreeName));
+
+	HTreeClass *base_pose = Get_HTree(HTreeName);
+	if (base_pose == NULL) {
+		goto Error;
+	}
+	NumNodes = base_pose->Num_Pivots();
+
+	NumFrames = aheader.NumFrames;
+	FrameRate = aheader.FrameRate;
+
+	TimeCodedBitChannelClass *newbitchan;
+
+	if (flavored) {
+		Flavor = aheader.Flavor;
+
+		NodeMotion = new NodeCompressedMotionStruct[NumNodes];
+
+		for (int i = 0; i < NumNodes; i++) {
+			NodeMotion[i].Flavor = Flavor;
+		}
+
+		TimeCodedMotionChannelClass *tc_chan;
+		AdaptiveDeltaMotionChannelClass *ad_chan;
+
+		// Now, read in all of the other chunks (motion channels).
+		while (cload.Open_Chunk()) {
+
+			switch (cload.Cur_Chunk_ID()) {
+
+				case W3D_CHUNK_COMPRESSED_ANIMATION_CHANNEL:
+
+					switch (Flavor) {
+
+						case NodeCompressedMotionStruct::ANIM_FLAVOR_TIMECODED:
+							if (!read_channel(cload, &tc_chan)) {
+								goto Error;
+							}
+							if (tc_chan->PivotIdx < NumNodes) {
+								add_channel(tc_chan);
+							} else {
+								delete tc_chan;
+							}
+							break;
+
+						case NodeCompressedMotionStruct::ANIM_FLAVOR_ADAPTIVE_DELTA:
+							if (!read_channel(cload, &ad_chan)) {
+								goto Error;
+							}
+							if (ad_chan->PivotIdx < NumNodes) {
+								add_channel(ad_chan);
+							} else {
+								delete ad_chan;
+							}
+							break;
+					}
+					break;
+
+				case W3D_CHUNK_COMPRESSED_BIT_CHANNEL:
+					if (!read_bit_channel(cload, &newbitchan)) {
+						goto Error;
+					}
+					if (newbitchan->PivotIdx < NumNodes) {
+						add_bit_channel(newbitchan);
+					} else {
+						delete newbitchan;
+					}
+					break;
+
+				default:
+					break;
+			}
+			cload.Close_Chunk();
+		}
+	} else {
+		Channels = new BFME2CompressedMotionChannels[NumNodes];
+
+		while (cload.Open_Chunk()) {
+
+			switch (cload.Cur_Chunk_ID()) {
+
+				case W3D_CHUNK_COMPRESSED_ANIMATION_MOTION_CHANNEL:
+				{
+					BFME2MotionChannel *newchan = Load_BFME2MotionChannel(cload);
+					if (newchan != NULL) {
+						if (newchan->Pivot < NumNodes) {
+							int index;
+							switch (newchan->Type) {
+								case ANIM_CHANNEL_X:
+									index = 0;
+									break;
+								case ANIM_CHANNEL_Y:
+									index = 1;
+									break;
+								case ANIM_CHANNEL_Z:
+									index = 2;
+									break;
+								case ANIM_CHANNEL_Q:
+									index = 3;
+									break;
+								case ANIM_CHANNEL_FADE:
+									index = 4;
+									break;
+								default:
+									index = -1;
+									break;
+							}
+							if (index != -1 && Channels[newchan->Pivot].Motion[index] == NULL) {
+								Channels[newchan->Pivot].Motion[index] = newchan;
+							} else {
+								::delete newchan;
+							}
+						} else {
+							::delete newchan;
+							if (bfmeRva000387C0()) {
+								_bfme_debugRecordCallsite(1);
+								theDebug->SkipNext();
+								(theDebug->CrashBegin(0, 0, 0) << "ERROR! animation " << Name << " indexes a bone not present in the model. Please re-export!\r\n").CrashDone(2);
+							}
+						}
+					}
+					break;
+				}
+
+				case W3D_CHUNK_COMPRESSED_BIT_CHANNEL:
+					if (!read_bit_channel(cload, &newbitchan)) {
+						goto Error;
+					}
+					if (newbitchan->PivotIdx < NumNodes) {
+						Channels[newbitchan->PivotIdx].Visibility = newbitchan;
+					} else {
+						delete newbitchan;
+						if (bfmeRva000387C0()) {
+							_bfme_debugRecordCallsite(1);
+							theDebug->SkipNext();
+							(theDebug->CrashBegin(0, 0, 0) << "ERROR! animation " << Name << " indexes a bone not present in the model. Please re-export!\r\n").CrashDone(2);
+						}
+					}
+					break;
+
+				default:
+					break;
+			}
+			cload.Close_Chunk();
+		}
+	}
+
+	return OK;
+
+Error:
+
+	Free();
+	return LOAD_ERROR;
+}
 
 // FUNCTION: BFME2 0x001903C0 size=588 name=?_bfme_hanim_fade@HCompressedAnimClass@@UAEMHM@Z evidence=N:ledger tier=B hypothesis:cohesion
 float HCompressedAnimClass::Get_VisibilityF(int pivot, float frame)

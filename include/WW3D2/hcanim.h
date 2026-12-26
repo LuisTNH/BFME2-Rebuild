@@ -78,8 +78,11 @@ class ChunkLoadClass;
 class HCompressedAnimClass : public HAnimClass
 {
 public:
+	enum { OK, LOAD_ERROR };
+
 	HCompressedAnimClass();				// 0x0018F0E0
 	virtual ~HCompressedAnimClass();		// (slot 1)
+	int Load_W3D(ChunkLoadClass &cload);		// 0x0018FE90
 	virtual int Get_Name_Key() const { return NameKey; }		// 0x00661FD0 (slot 3)
 	virtual const char *Get_HName() const { return HTreeName; }	// 0x0066D7D0 (slot 4)
 	virtual int Get_Num_Frames() { return NumFrames; }		// 0x0066D730 (slot 5)
@@ -107,14 +110,14 @@ public:
 
 private:
 	void add_channel(TimeCodedMotionChannelClass *newchan);
+	void add_channel(AdaptiveDeltaMotionChannelClass *newchan);
 	void add_bit_channel(TimeCodedBitChannelClass *channel);
 	bool read_channel(ChunkLoadClass &cload, TimeCodedMotionChannelClass **newchan);		// 0x0018F1C0
 	bool read_channel(ChunkLoadClass &cload, AdaptiveDeltaMotionChannelClass **newchan);	// 0x0018F230
 	bool read_bit_channel(ChunkLoadClass &cload, TimeCodedBitChannelClass **newchan);
 	void Free(void);
 
-	char Name[16];					// +0x10 (the constructor clears it and takes the name key of it)
-	unsigned char Unrecovered20[0x10];		// +0x20
+	char Name[32];					// +0x10 "hierarchy.animation" (the constructor clears the first 16 bytes and takes the name key of it)
 	char HTreeName[16];				// +0x30 (cleared by the constructor)
 	int NameKey;					// +0x40 (TheNameKeyGenerator->nameToKey(Name))
 	int NumFrames;					// +0x44

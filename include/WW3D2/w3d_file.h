@@ -208,6 +208,31 @@ struct W3dAnimHeaderStruct
 };
 typedef char W3dAnimHeaderStructSize[(sizeof(W3dAnimHeaderStruct) == 0x2C) ? 1 : -1];
 
+// A compressed hierarchical animation (HCompressedAnimClass::Load_W3D): the header, then one chunk per channel. Version 0.1
+// files hold the time-coded or adaptive-delta channels, version 1.0 files BFME 2's own motion channels. Both use the bit
+// channel chunk for the visibility.
+enum
+{
+	W3D_CHUNK_COMPRESSED_ANIMATION_HEADER = 0x281,
+	W3D_CHUNK_COMPRESSED_ANIMATION_CHANNEL = 0x282,
+	W3D_CHUNK_COMPRESSED_BIT_CHANNEL = 0x283,
+	W3D_CHUNK_COMPRESSED_ANIMATION_MOTION_CHANNEL = 0x284
+};
+
+#define W3D_COMPRESSED_HANIM_VERSION_0_1 0x00001
+#define W3D_COMPRESSED_HANIM_VERSION_1_0 0x10000
+
+struct W3dCompressedAnimHeaderStruct
+{
+	unsigned long Version;		// +0x00
+	char Name[16];			// +0x04
+	char HierarchyName[16];		// +0x14
+	unsigned long NumFrames;	// +0x24
+	unsigned short FrameRate;	// +0x28
+	unsigned short Flavor;		// +0x2A
+};
+typedef char W3dCompressedAnimHeaderStructSize[(sizeof(W3dCompressedAnimHeaderStruct) == 0x2C) ? 1 : -1];
+
 struct W3dQuaternionStruct
 {
 	float Q[4];		// +0x0
