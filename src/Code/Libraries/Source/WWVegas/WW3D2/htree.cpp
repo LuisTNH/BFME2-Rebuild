@@ -17,6 +17,8 @@
 #include "WW3D2/w3d_file.h"
 #include "WWLib/chunkio.h"
 
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))
+
 // Bone lookup uses the msvcr71 import. The capture vector releases storage through the direct CRT allocator.
 namespace Msvcr71 { extern "C" __declspec(dllimport) __declspec(nothrow) int __cdecl _strcmpi(const char *, const char *); }
 
@@ -279,6 +281,93 @@ void HTreeClass::Base_Update(const Matrix3D &root)
 // FUNCTION: BFME2 0x001645B0 size=4715 name=?Blend_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHAnimClass@@M1MM@Z evidence=N:ledger tier=B hypothesis:K
 
 // FUNCTION: BFME2 0x00165820 size=2277 name=?Combo_Update@HTreeClass@@QAEXABVMatrix3D@@PAVHAnimComboClass@@@Z evidence=N:ledger tier=B hypothesis:K
+void HTreeClass::Combo_Update(const Matrix3D &root, HAnimComboClass *anim)
+{
+	Pivot[0].Current = root;
+	Pivot[0].IsVisible = true;
+	Pivot[0].Fade = 1.0f;
+
+	int num_anim_pivots = 100000;
+	for (int anim_num = 0; anim_num < anim->Get_Num_Anims(); anim_num++) {
+		num_anim_pivots = MIN(num_anim_pivots, anim->Peek_Motion(anim_num)->Get_Num_Pivots());
+	}
+	if (num_anim_pivots == 100000) {
+		num_anim_pivots = 0;
+	}
+
+	int captured = CaptureList.empty() ? -1 : CaptureList[0].BoneIndex;
+	for (int piv_idx = 1; piv_idx < NumPivots; piv_idx++) {
+		PivotClass *pivot = &Pivot[piv_idx];
+		PivotTransform::Multiply(pivot->Parent->Current, pivot->Base, &pivot->Current);
+
+		if (piv_idx < num_anim_pivots) {
+			Vector3 trans(0, 0, 0);
+			Quaternion q0;
+			Quaternion q1;
+			float weight_total = 0;
+			int wcount = 0;
+
+			for (int anim_num = 0; anim_num < anim->Get_Num_Anims(); anim_num++) {
+				HAnimClass *motion = anim->Get_Motion(anim_num);
+				if (motion != NULL) {
+					float frame_num = anim->Get_Frame(anim_num);
+					PivotMapClass *pivot_map = anim->Get_Pivot_Weight_Map(anim_num);
+					float weight = anim->Get_Weight(anim_num);
+
+					if (pivot_map != NULL) {
+						weight *= (*pivot_map)[piv_idx];
+						pivot_map->Release_Ref();
+					}
+
+					if (weight != 0.0) {
+						wcount++;
+						Vector3 temp_trans;
+						motion->Get_Translation(temp_trans, piv_idx, frame_num);
+						trans += (weight * ScaleFactor) * temp_trans;
+						weight_total += weight;
+
+						if (!motion->Get_Orientation(q1, piv_idx, frame_num)) {
+							q1.Make_Identity();
+						}
+						if (wcount == 1) {
+							q0 = q1;
+						} else {
+							BFME2_Nlerp(q0, q0, q1, weight / weight_total);
+						}
+					}
+
+					motion->Release_Ref();
+				}
+			}
+
+			if (weight_total != 0.0f) {
+				pivot->Current.PostMul(PivotTransform(q0, trans));
+			}
+
+			// The pivot is visible if any of the animations shows it; its fade is the average over the animations asked.
+			pivot->IsVisible = false;
+			pivot->Fade = 0.0f;
+			float fade_count = 0.0f;
+			for (anim_num = 0; anim_num < anim->Get_Num_Anims() && !pivot->IsVisible; anim_num++) {
+				HAnimClass *motion = anim->Get_Motion(anim_num);
+				if (motion != NULL) {
+					float frame_num = anim->Get_Frame(anim_num);
+					pivot->IsVisible |= motion->Get_Visibility(piv_idx, frame_num);
+					pivot->Fade += motion->Get_VisibilityF(piv_idx, frame_num);
+					fade_count += 1.0f;
+					motion->Release_Ref();
+				}
+			}
+			if (fade_count > 0.0f) {
+				pivot->Fade /= fade_count;
+			}
+		}
+
+		if (piv_idx == captured) {
+			captured = Capture_Update(captured);
+		}
+	}
+}
 
 // FUNCTION: BFME2 0x001661F0 size=70 name=?Release_Bone@HTreeClass@@QAEXH@Z evidence=N:ledger tier=B hypothesis:K
 void HTreeClass::Release_Bone(int boneindex)
