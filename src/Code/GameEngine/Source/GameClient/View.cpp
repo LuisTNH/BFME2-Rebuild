@@ -214,7 +214,6 @@ void View::setHeightAboveGround(Real height)
 // FUNCTION: BFME2 0x0025EF23 size=206 name=?bfmeTailBFG@BfmeThingBFG@@QAEXXZ evidence=N:ledger tier=B hypothesis:cohesion
 void View::resetState()
 {
-	m_minZoom = 0.2f;
 	m_originX = 0;
 	m_originY = 0;
 	m_pos.x = 0.0f;
@@ -223,6 +222,7 @@ void View::resetState()
 	m_cameraLockObjectID = INVALID_ID;
 	m_cameraLockDrawableID = INVALID_DRAWABLE_ID;
 	m_maxZoom = 1.0f;
+	m_minZoom = 0.2f;
 	m_zoom = 1.0f;
 	m_okToAdjustHeight = false;
 	m_defaultAngle = 0.0f;
@@ -234,8 +234,7 @@ void View::resetState()
 	m_fxPitch = 0.0f;
 	m_mouseLocked = false;
 	m_snapCameraToTarget = false;
-	m_guardBandBias.x = 0.0f;
-	m_guardBandBias.y = 0.0f;
+	m_guardBandBias.Set(0.0f, 0.0f);
 	m_unk0x84 = false;
 	m_unk0x88 = INVALID_ID;
 	m_unk0x8C.zero();
