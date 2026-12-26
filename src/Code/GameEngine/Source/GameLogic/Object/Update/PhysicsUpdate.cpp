@@ -64,10 +64,7 @@ namespace PhysicsCRT { extern "C" __declspec(dllimport) double __cdecl ceil(doub
 #include "GameLogic/Rva00390533.h"
 #include "GameLogic/WeaponStore.h"
 #include "Common/Xfer.h"
-#include "GameLogic/Module/PhysicsFlightPoint.h"
 #include "WWMath/BezierSegment.h"
-PhysicsFlightPoint::PhysicsFlightPoint() {}
-PhysicsFlightPoint::~PhysicsFlightPoint() {}
 
 // BFME 2's logic frame rate (5), the int global at 0x00DBA4E4.
 extern Int BfmeLogicFramesPerSecond;
@@ -142,8 +139,8 @@ bool PhysicsBehavior::calcFlightPath(bool recalc,float maxHeight)
  float firstPct,secondPct;
  if(!m_bfme54)firstPct=physicsFlightData->m_firstPercentIndent;else firstPct=physicsFlightData->m_bounceFirstPercentIndent;
  if(!m_bfme54)secondPct=physicsFlightData->m_secondPercentIndent;else secondPct=physicsFlightData->m_bounceSecondPercentIndent;
- PhysicsFlightPoint cp[4];
- static_cast<Coord3D&>(cp[0])=m_bfme2C;static_cast<Coord3D&>(cp[3])=m_bfme38;
+ Coord3D cp[4];
+ cp[0]=m_bfme2C;cp[3]=m_bfme38;
  float z=m_bfme2C.z-m_bfme38.z;if(z<0.0f)z=0.0f;
  float scale=(maxHeight-z)/maxHeight;if(scale<0.0f)scale=0.0f;
  m_bfme48=maxHeight+z;
@@ -175,7 +172,7 @@ bool PhysicsBehavior::calcFlightPath(bool recalc,float maxHeight)
    cp[1].z=highest+firstHeight;cp[2].z=highest+secondHeight;
   }
  }
- Rva0055A246 segment(*reinterpret_cast<const Rva0055A246*>(cp));
+ Rva0055A246 segment(cp);
  if(recalc){float step=m_bfme44;float rounded=(float)PhysicsCRT::ceil(segment.rva0055A627(1.0f)/step);m_bfme4C=(int)(rounded+1.0f);}
  if(m_bfme4C<3)m_bfme4C=3;
  segment.rva0055A7DB(m_bfme4C,&m_elements);

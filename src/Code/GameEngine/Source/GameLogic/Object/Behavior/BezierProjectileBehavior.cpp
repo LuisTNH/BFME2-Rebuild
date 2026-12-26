@@ -17,6 +17,15 @@
 #include "GameLogic/Weapon.h"
 #include "Common/NameKeyGenerator.h"
 #include "GameLogic/Damage.h"
+#include "GameLogic/WeaponStore.h"
+#include "Common/Xfer.h"
+#include "Common/XferException.h"
+#include "Common/XferSTL.h"
+#include "GameLogic/TerrainLogic.h"
+#include "WWMath/BezierSegment.h"
+#include "WWMath/Vector3.h"
+#include "WWMath/wwmath.h"
+#include <math.h>
 
 void BezierProjectileBehavior::onCollide(Object *other, const Coord3D *location, const Coord3D *normal)
 {
@@ -28,6 +37,8 @@ void BezierProjectileBehavior::rva0045B4E2(int)
 {
 	getObject()->kill(DAMAGE_UNRESISTABLE, DEATH_NORMAL);
 }
+
+template <class T> inline const T &max(const T &a, const T &b) { return a > b ? a : b; }
 
 // FUNCTION: BFME2 0x0045B4F1 size=242 name=??0BezierProjectileBehaviorModuleData@@QAE@XZ evidence=N:ledger
 BezierProjectileBehaviorModuleData::BezierProjectileBehaviorModuleData()
@@ -75,6 +86,83 @@ BezierProjectileBehaviorModuleData::BezierProjectileBehaviorModuleData()
 // FUNCTION: BFME2 0x0045B5E3 size=17 name=?buildFieldParse@BezierProjectileBehaviorModuleData@@SAXAAVMultiIniFieldParse@@@Z evidence=N:ledger
 
 // FUNCTION: BFME2 0x0045B5F4 size=813 name=?calcFlightPath@BezierProjectileBehavior@@AAE_N_N@Z evidence=N:ledger
+Bool BezierProjectileBehavior::calcFlightPath(Bool recalcNumSegments)
+{
+	const BezierProjectileBehaviorModuleData *d = getBezierProjectileBehaviorModuleData();
+
+	Real firstPercentIndent = m_bounceCount == 0 ? d->m_firstPercentIndent : d->m_bounceFirstPercentIndent;
+	Real secondPercentIndent = m_bounceCount == 0 ? d->m_secondPercentIndent : d->m_bounceSecondPercentIndent;
+	m_unk0x84 = 1.0f;
+
+	Coord3D controlPoints[4];
+	//First point is us, last point is them
+	controlPoints[0] = m_flightPathStart;
+	controlPoints[3] = m_flightPathEnd;
+
+	// X and Y for inner points are along the line between us
+	controlPoints[1].x = (controlPoints[3].x - controlPoints[0].x) * firstPercentIndent + controlPoints[0].x;
+	controlPoints[1].y = (controlPoints[3].y - controlPoints[0].y) * firstPercentIndent + controlPoints[0].y;
+	controlPoints[2].x = (controlPoints[3].x - controlPoints[0].x) * secondPercentIndent + controlPoints[0].x;
+	controlPoints[2].y = (controlPoints[3].y - controlPoints[0].y) * secondPercentIndent + controlPoints[0].y;
+
+	if (d->m_ignoreTerrainHeight)
+	{
+		controlPoints[1].z = (controlPoints[3].z - controlPoints[0].z) * d->m_firstPercentHeight + controlPoints[0].z;
+		controlPoints[2].z = (controlPoints[3].z - controlPoints[0].z) * d->m_secondPercentHeight + controlPoints[0].z;
+	}
+	else
+	{
+		Real highestInterveningTerrain = TheTerrainLogic->getHighestHeight(&controlPoints[0], &controlPoints[3]);
+		Real firstHeight = m_bounceCount == 0 ? d->m_firstHeight : d->m_bounceFirstHeight;
+		Real secondHeight = m_bounceCount == 0 ? d->m_secondHeight : d->m_bounceSecondHeight;
+
+		if (d->m_curveFlattenMinDist > 0.0f)
+		{
+			// Short shots fly a flatter curve
+			Real halfMinDist = d->m_curveFlattenMinDist * 0.5f;
+			Vector3 targetVector;
+			targetVector.X = controlPoints[3].x - controlPoints[0].x;
+			targetVector.Y = controlPoints[3].y - controlPoints[0].y;
+			targetVector.Z = controlPoints[3].z - controlPoints[0].z;
+			Real targetDistance = targetVector.Length();
+			if (targetDistance < halfMinDist)
+				m_unk0x84 = 0.0f;
+			else if (targetDistance < d->m_curveFlattenMinDist)
+				m_unk0x84 = (targetDistance - halfMinDist) / halfMinDist;
+
+			Real firstZ = (controlPoints[3].z - controlPoints[0].z) * firstPercentIndent + controlPoints[0].z;
+			Real secondZ = (controlPoints[3].z - controlPoints[0].z) * secondPercentIndent + controlPoints[0].z;
+			if (firstZ < highestInterveningTerrain)
+				firstZ = highestInterveningTerrain;
+			controlPoints[1].z = m_unk0x84 * firstHeight + firstZ;
+			if (secondZ < highestInterveningTerrain)
+				secondZ = highestInterveningTerrain;
+			controlPoints[2].z = m_unk0x84 * secondHeight + secondZ;
+		}
+		else
+		{
+			// Z's are determined using the highest intervening height so they won't hit hills, low end bounded by current Zs
+			highestInterveningTerrain = max(highestInterveningTerrain, controlPoints[0].z);
+			highestInterveningTerrain = max(highestInterveningTerrain, controlPoints[3].z);
+			controlPoints[1].z = highestInterveningTerrain + firstHeight;
+			controlPoints[2].z = highestInterveningTerrain + secondHeight;
+		}
+	}
+
+	// With four control points, we have a curve.  We will decide how many frames we want to take to get to the target,
+	// and fill our vector with those curve points.
+	Rva0055A246 flightCurve(controlPoints);
+	if (recalcNumSegments)
+	{
+		Real flightPathSpeed = m_bounceCount != 0 ? m_flightPathSpeed * 0.5f : m_flightPathSpeed;
+		m_flightPathSegments = ceil(flightCurve.rva0055A627(1.0f) / flightPathSpeed);
+	}
+	if (m_flightPathSegments < 2)
+		m_flightPathSegments = 2;
+	flightCurve.rva0055A7DB(m_flightPathSegments, &m_flightPath);
+
+	return true;
+}
 
 // FUNCTION: BFME2 0x0045B921 size=21 name=?bfmeHasAny@Gen_001EFA70@@QBE_NXZ evidence=N:ledger
 
@@ -142,6 +230,63 @@ NameKeyType BezierProjectileBehavior::getModuleNameKey() const
 // FUNCTION: BFME2 0x0045C975 size=281 name=?rva0045C975@BezierProjectileBehavior@@QAEXH@Z evidence=?:placeholder
 
 // FUNCTION: BFME2 0x0045CA8E size=483 name=?xfer@BezierProjectileBehavior@@MAEXPAVXfer@@@Z evidence=N:ledger
+void BezierProjectileBehavior::xfer(Xfer *xfer)
+{
+	UpdateModule::xfer(xfer);
+	if (xfer->IsLightCRC())
+		return;
+	Xfer::Version version(1, 2);
+	*xfer == version;
+	XferObjectID(xfer, &m_launcherID);
+	XferObjectID(xfer, &m_victimID);
+	*xfer == m_flightPathSegments;
+	*xfer == m_flightPathSpeed;
+	*xfer == m_flightPathStart;
+	*xfer == m_flightPathEnd;
+	*xfer == m_unk0x80;
+	xferSTLObjectIDList(xfer, &m_unk0x7C);
+	*xfer == m_launchPos;
+	Rva00390911XferCoordVector(xfer, &m_flightPath);
+	if (version.m_minimum >= 2)
+		*xfer == m_unk0x84;
+
+	// weapon templates
+	AsciiString weaponTemplateName = AsciiString::TheEmptyString;
+	if (m_40)
+		weaponTemplateName = m_40->m_name;
+	*xfer == weaponTemplateName;
+	if (xfer->IsLoading())
+	{
+		if (weaponTemplateName == AsciiString::TheEmptyString)
+			m_40 = NULL;
+		else
+		{
+			m_40 = TheWeaponStore->findWeaponTemplate(weaponTemplateName);
+			if (m_40 == NULL)
+				throw XferException(5, 0);
+		}
+	}
+
+	weaponTemplateName = AsciiString::TheEmptyString;
+	if (m_weapon)
+		weaponTemplateName = m_weapon->m_name;
+	*xfer == weaponTemplateName;
+	if (xfer->IsLoading())
+	{
+		if (weaponTemplateName == AsciiString::TheEmptyString)
+			m_weapon = NULL;
+		else
+		{
+			m_weapon = TheWeaponStore->findWeaponTemplate(weaponTemplateName);
+			if (m_weapon == NULL)
+				throw XferException(5, 0);
+		}
+	}
+
+	*xfer == m_bounceCount;
+	*xfer == m_currentFlightPathStep;
+	*xfer == m_extraBonusFlags;
+}
 
 // FUNCTION: BFME2 0x0045CC72 size=252 name=?rva0045CC72@BezierProjectileBehavior@@QAEXH@Z evidence=?:placeholder
 
