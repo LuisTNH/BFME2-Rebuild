@@ -359,6 +359,8 @@ public:
 	Int getUnk0x290();													// 0x003888A1
 
 	void nickErrorCallback(void *peer, Int type, const char *nick);	// 0x0038BBF0 (retries the login with a numbered nick, or reports the failure)
+	void handleQMMatch(void *peer, Int mapIndex, Int seed, char *playerName[8], char *playerIP[8], char *playerSide[8],
+		char *playerColor[8], char *playerNAT[8], char *playerExtra[8]);	// 0x0038B6C1 (playerMessageCallback 0x0038C05E passes the matchbot's six fields per player)
 	void stopHostingAlready(void *peer);								// 0x0038D526
 	_SBServer *findServerByID(Int id);									// 0x003896BD
 	Int findServer(_SBServer *server);									// 0x0038A774

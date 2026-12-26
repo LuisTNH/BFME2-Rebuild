@@ -5,6 +5,7 @@
 // Retail reaches the C runtime's atoi and isdigit through its import slot while the allocator calls are direct (the file builds with _CRTIMP empty).
 extern "C" int (__cdecl *__imp__atoi)(const char *);
 namespace Msvcr71 { extern "C" __declspec(dllimport) __declspec(nothrow) int __cdecl _strcmpi(const char *, const char *); }	// retail calls msvcr71.dll!_strcmpi through its import slot
+namespace Msvcr71 { extern "C" __declspec(dllimport) __declspec(nothrow) int __cdecl atoi(const char *); }	// handleQMMatch keeps the import address in a register across its loop
 extern "C" int (__cdecl *__imp__isdigit)(int);
 #include <stdlib.h>
 #include <string.h>
@@ -641,6 +642,52 @@ void quickmatchEnumPlayersCallback(void *peer, int success, RoomType roomType, i
 }
 
 // FUNCTION: BFME2 0x0038B6C1 size=502 name=?handleQMMatch@PeerThreadClass@@QAEXPAXHHQAPAD11111@Z evidence=N:ledger tier=A
+void PeerThreadClass::handleQMMatch(PEER peer, Int mapIndex, Int seed, char *playerName[MAX_SLOTS], char *playerIP[MAX_SLOTS],
+	char *playerSide[MAX_SLOTS], char *playerColor[MAX_SLOTS], char *playerNAT[MAX_SLOTS], char *playerExtra[MAX_SLOTS])
+{
+	if (m_qmStatus == QM_WORKING)
+	{
+		m_qmStatus = QM_MATCHED;
+		peerLeaveRoom(peer, GroupRoom, "");
+
+		for (Int i = 0; i < MAX_SLOTS; ++i)
+		{
+			if (playerName[i] && Msvcr71::_strcmpi(playerName[i], m_loginName.c_str()))
+			{
+				peerMessagePlayer(peer, playerName[i], "We're matched!", NormalMessage);
+			}
+		}
+
+		PeerResponse resp;
+		resp.peerResponseType = PeerResponse::PEERRESPONSE_QUICKMATCHSTATUS;
+		resp.qmStatus.status = QM_MATCHED;
+		for (i = 0; i < MAX_SLOTS; ++i)
+		{
+			if (playerName[i])
+			{
+				resp.stagingRoomPlayerNames[i] = playerName[i];
+				resp.qmStatus.IP[i] = Msvcr71::atoi(playerIP[i]);
+				resp.qmStatus.port[i] = 8088 + i;
+				resp.qmStatus.side[i] = Msvcr71::atoi(playerSide[i]);
+				resp.qmStatus.color[i] = Msvcr71::atoi(playerColor[i]);
+				resp.qmStatus.nat[i] = Msvcr71::atoi(playerNAT[i]);
+				resp.qmStatus.extra[i] = Msvcr71::atoi(playerExtra[i]);
+			}
+			else
+			{
+				resp.stagingRoomPlayerNames[i] = "";
+				resp.qmStatus.IP[i] = 0;
+				resp.qmStatus.side[i] = 0;
+				resp.qmStatus.color[i] = 0;
+				resp.qmStatus.nat[i] = 0;
+				resp.qmStatus.extra[i] = -1;
+			}
+		}
+		resp.qmStatus.seed = seed;
+		resp.qmStatus.mapIdx = mapIndex;
+		TheGameSpyPeerMessageQueue->addResponse(resp);
+	}
+}
 
 // FUNCTION: BFME2 0x0038B8B7 size=104 name=?stagingRoomPlayerEnum@@YAXPAXHW4RoomType@@HPBDH0@Z evidence=N:ledger tier=A
 void stagingRoomPlayerEnum(PEER peer, int success, RoomType roomType, int index, const char *nick, int flags, void *param)
