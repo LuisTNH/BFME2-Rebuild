@@ -25,7 +25,7 @@
 // The armor store singleton (retail VA 0x00DFDBC4).
 ArmorStore *TheArmorStore = NULL;
 // Set by ArmorStore::attemptReload, reported once by its refresh slot (retail .bss 0x009FDBC8, after the store pointer).
-bool g_armorReloaded = false;
+static bool g_armorReloaded = false;
 
 
 // FUNCTION: BFME2 0x001D8E7F size=9 name=?rva001D8E7F@ArmorTemplate@@QBE_NXZ evidence=?:placeholder tier=B hypothesis:Z
@@ -188,8 +188,8 @@ Bool ArmorStore::attemptRefresh()
 {
 	if (g_armorReloaded)
 	{
-		Int i = 0;
 		g_armorReloaded = false;
+		Int i = 0;
 		for (; i < m_reloadedTemplates.size(); ++i)
 		{
 			NameKeyType key = TheNameKeyGenerator->nameToKey(m_reloadedTemplates[i]->m_name);
