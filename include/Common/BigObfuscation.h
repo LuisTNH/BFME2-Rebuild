@@ -163,6 +163,9 @@ struct BigObfLoginContext
 class Gen_0054EC50
 {
 public:
+	Gen_0054EC50() {}
+	explicit Gen_0054EC50(Int encoded) : m_encoded(encoded) {}
+
 	Bool bfmeDiffers(const Gen_0054EC50 &other) const;
 	Int rva0056FA94(Short value);
 	void rva0056FCDB(Short value);
@@ -179,6 +182,7 @@ class Gen_0054EC80
 {
 public:
 	Gen_0054EC80() {}
+	explicit Gen_0054EC80(Int encoded) : m_encoded(encoded) {}
 
 	Bool bfmeDiffers(const Gen_0054EC80 &other) const;
 	Gen_0054EC80 operator+(const Gen_0054EC80 &other) const;
@@ -191,9 +195,9 @@ public:
 	Gen_0054EC80 *rva0057041B(const Int &value);
 	Gen_0054EC80 *rva0057042F(Gen_0054EC80 &result);
 
-private:
-	explicit Gen_0054EC80(Int encoded) : m_encoded(encoded) {}
+	Int value() const { return Rva0056F84DHook(m_encoded, m_encoded); }
 
+private:
 	Int m_key;
 	Int m_encoded;
 };
@@ -202,6 +206,9 @@ private:
 class LoginFieldLength
 {
 public:
+	LoginFieldLength() {}
+	explicit LoginFieldLength(Int encoded) : m_encoded(encoded) {}
+
 	Bool rva0056FA50(const LoginFieldLength &other) const;
 	Bool rva0056FA72(const LoginFieldLength &other) const;
 	Int rva0056FAD6(Int value);
