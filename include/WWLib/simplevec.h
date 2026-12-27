@@ -59,23 +59,24 @@ public:
 
 	virtual bool Resize(int newsize)
 	{
-		if (VectorMax != newsize) {
-			if (newsize > 0) {
-				T *fresh = new T[newsize];
-				if (Vector) {
-					int keep = (newsize < VectorMax) ? newsize : VectorMax;
-					memcpy(fresh, Vector, keep * sizeof(T));
-					delete[] Vector;
-					Vector = 0;
-				}
-				Vector = fresh;
-				VectorMax = newsize;
-			} else {
-				VectorMax = 0;
-				if (Vector) {
-					delete[] Vector;
-					Vector = 0;
-				}
+		if (newsize == VectorMax)
+			return true;
+
+		if (newsize > 0) {
+			T *newptr = new T[newsize];
+			if (Vector) {
+				int copycount = (newsize < VectorMax) ? newsize : VectorMax;
+				memcpy(newptr, Vector, copycount * sizeof(T));
+				delete[] Vector;
+				Vector = 0;
+			}
+			Vector = newptr;
+			VectorMax = newsize;
+		} else {
+			VectorMax = 0;
+			if (Vector) {
+				delete[] Vector;
+				Vector = 0;
 			}
 		}
 		return true;
@@ -116,11 +117,12 @@ public:
 
 	virtual bool Resize(int newsize)
 	{
-		if (!SimpleVecClass<T>::Resize(newsize))
-			return false;
-		if (this->VectorMax < ActiveCount)
-			ActiveCount = this->VectorMax;
-		return true;
+		if (SimpleVecClass<T>::Resize(newsize)) {
+			if (this->Length() < ActiveCount)
+				ActiveCount = this->Length();
+			return true;
+		}
+		return false;
 	}
 
 	bool Add(const T &object, int new_size_hint = 0)
