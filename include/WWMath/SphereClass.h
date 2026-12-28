@@ -1,3 +1,4 @@
+// Portions derived from Command & Conquer Generals and Command & Conquer Generals Zero Hour, (c) Electronic Arts Inc., GPL-3.0-or-later; see LICENSE and NOTICE.
 // SphereClass.h: WWMath's bounding sphere (WWVegas/WWMath/sphere.h).
 // Target facts: Center (Vector3) +0, Radius +0xC: Init 0x00069146 copies the
 // centre's three words and stores the radius at +0xC; Null3DObjClass's
